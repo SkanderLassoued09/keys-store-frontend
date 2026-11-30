@@ -350,7 +350,7 @@ export class Article {
         const { rangeEnd, ...values } = this.articleForm.value;
         const payload = {
             ...values,
-            reference: String(values.reference ?? '').trim(),
+            reference: (!this.isEditMode && range.references[0]) || String(values.reference ?? '').trim(),
             family,
             type: selectedCategory?.name ?? this.articleForm.get('type')?.value ?? ''
         };

@@ -150,8 +150,8 @@
 
                 <!-- Reference: the article's identifier (start of the series on create) -->
                 <div class="form-field flex-1">
-                    <label for="reference">{{ isEditMode ? 'Référence' : 'Référence (début)' }} <span class="required">*</span></label>
-                    <input id="reference" type="text" pInputText formControlName="reference" (blur)="onReferenceBlur()" placeholder="Ex: ul1" />
+                    <label for="reference">{{ isEditMode ? 'Référence' : 'Référence(s)' }} <span class="required">*</span></label>
+                    <input id="reference" type="text" pInputText formControlName="reference" (blur)="onReferenceBlur()" [placeholder]="isEditMode ? 'Ex: UL50' : 'Ex: UL50, UL55, UL7 ou ul1'" />
                     <small class="error-message" *ngIf="submitted && articleForm.get('reference')?.invalid"> La référence est obligatoire </small>
                 </div>
             </div>
@@ -162,7 +162,7 @@
                     <label for="rangeEnd">Référence de fin <small class="text-surface-500">(optionnel, pour créer une série)</small></label>
                     <input id="rangeEnd" type="text" pInputText formControlName="rangeEnd" placeholder="Ex: ul10" />
                     <small class="error-message" *ngIf="rangeResult.error">{{ rangeResult.error }}</small>
-                    <small class="field-hint" *ngIf="!rangeResult.error && !isBatch">Astuce : début « ul1 » et fin « ul10 » créent ul1, ul2 … ul10 d'un coup.</small>
+                    <small class="field-hint" *ngIf="!rangeResult.error && !isBatch">Astuce : « UL50, UL55, UL7 » crée ces 3 articles ; « ul1 » + fin « ul10 » crée ul1 … ul10. Chaque référence a ensuite ses propres prix.</small>
                 </div>
             </div>
 

@@ -4,6 +4,8 @@
 //   "K01"  → "K12"   → K01 … K12 (keeps the zero padding)
 //   "UL 50"→ "UL 52" → UL 50, UL 51, UL 52
 //   "ul5"  → ""      → ul5 (single article)
+//   "UL50, UL55, UL7" → those three (free list, no end needed)
+//   "ul1-ul3, UL50"   → ul1, ul2, ul3, UL50
 export const MAX_BATCH = 200;
 
 const TRAILING_NUMBER = /^(.*?)(\d+)$/;
@@ -19,6 +21,37 @@ export function expandReferenceRange(startRaw: string | null | undefined, endRaw
     const start = clean(startRaw);
     const end = clean(endRaw);
     if (!start) return { references: [], error: null };
+
+    // A list typed in the first field: "UL50, UL55, UL7" (comma, ; or new line),
+    // or "UL50 UL55 UL7" when every word is letters + number. Each entry may
+    // itself be a range "ul1-ul10".
+    let entries = (startRaw ?? '').split(/[,;\n]+/).map(clean).filter(Boolean);
+    if (entries.length === 1) {
+        const words = start.split(' ');
+        if (words.length > 1 && words.every((w) => /^[^\d\s]*[A-Za-zÀ-ÿ][^\s]*\d$/.test(w))) entries = words;
+    }
+    if (entries.length > 1 || /\d\s*-\s*\S*\d$/.test(start)) {
+        if (end) return { references: [], error: 'Avec une liste, laissez « Référence de fin » vide.' };
+        const out: string[] = [];
+        for (const entry of entries) {
+            const m = /^(.*?\d+)\s*-\s*(\S*\d+)$/.exec(entry);
+            const r = m ? expandRange(clean(m[1]), clean(m[2])) : { references: [entry], error: null };
+            if (r.error) return { references: [], error: `${entry} : ${r.error}` };
+            out.push(...r.references);
+        }
+        return dedupe(out);
+    }
+    return expandRange(start, end);
+}
+
+function dedupe(list: string[]): ReferenceRange {
+    const seen = new Set<string>();
+    const references = list.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+    if (references.length > MAX_BATCH) return { references: [], error: `${MAX_BATCH} articles maximum par série.` };
+    return { references, error: null };
+}
+
+function expandRange(start: string, end: string): ReferenceRange {
     if (!end || end.toLowerCase() === start.toLowerCase()) return { references: [start], error: null };
 
     const s = TRAILING_NUMBER.exec(start);
