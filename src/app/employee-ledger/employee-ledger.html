@@ -101,7 +101,7 @@
         <ng-container *ngIf="!isSalaryAdvance">
             <div class="flex flex-col gap-1">
                 <label>Article <span class="text-red-500">*</span></label>
-                <p-select formControlName="article" [options]="(articles$ | async) || []" optionLabel="name" optionValue="_id" placeholder="Sélectionner un article" [filter]="true" appendTo="body" class="w-full" />
+                <p-select formControlName="article" [options]="(articles$ | async) || []" optionLabel="reference" optionValue="_id" placeholder="Sélectionner un article" [filter]="true" appendTo="body" class="w-full" />
                 <small class="text-red-500" *ngIf="ledgerForm.get('article')?.invalid && ledgerForm.get('article')?.touched">L'article est obligatoire.</small>
                 <small class="text-surface-500">Le stock magasin sera décrémenté en toute sécurité.</small>
             </div>

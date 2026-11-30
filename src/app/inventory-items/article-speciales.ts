@@ -12,28 +12,28 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { RoleService } from '@/layout/service/role.service';
-import { ArticleUnique, errorText, FALLBACK_IMAGE, InventoryItemsApi } from './inventory-items.api';
+import { ArticleSpeciale, errorText, FALLBACK_IMAGE, InventoryItemsApi } from './inventory-items.api';
 import { OptionsManager } from './options-manager';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-// One-off look-alike items (locks, neimans…): photo first, fields underneath.
+// Special items (locks, neimans…): photo first, fields underneath.
 @Component({
-    selector: 'app-article-uniques',
+    selector: 'app-article-speciales',
     standalone: true,
     imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, InputTextModule, MultiSelectModule, SelectModule, TagModule, ToastModule, OptionsManager],
     providers: [MessageService, ConfirmationService],
-    templateUrl: './article-uniques.html',
+    templateUrl: './article-speciales.html',
     styleUrl: './inventory-items.scss'
 })
-export class ArticleUniquesPage implements OnInit {
+export class ArticleSpecialesPage implements OnInit {
     private readonly api = inject(InventoryItemsApi);
     private readonly toast = inject(MessageService);
     private readonly confirm = inject(ConfirmationService);
     readonly isAdmin = inject(RoleService).isAdmin();
     readonly fallbackImage = FALLBACK_IMAGE;
 
-    items: ArticleUnique[] = [];
+    items: ArticleSpeciale[] = [];
     categories: string[] = [];
     locations: string[] = [];
     search = '';
@@ -48,7 +48,9 @@ export class ArticleUniquesPage implements OnInit {
     form = new FormGroup({
         name: new FormControl('', Validators.required),
         category: new FormControl<string | null>(null),
-        price: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+        purchasePrice: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+        sellingPrice: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+        quantity: new FormControl<number | null>(1, [Validators.required, Validators.min(0)]),
         emplacements: new FormControl<string[]>([], { nonNullable: true }),
         image: new FormControl('')
     });
@@ -59,19 +61,29 @@ export class ArticleUniquesPage implements OnInit {
     }
 
     reload(): void {
-        this.api.uniques().subscribe({ next: (r) => (this.items = r), error: (e) => this.fail(e) });
+        this.api.speciales().subscribe({ next: (r) => (this.items = r), error: (e) => this.fail(e) });
     }
 
     loadOptions(): void {
-        this.api.options('UNIQUE_CATEGORY').subscribe((r) => (this.categories = r.map((o) => o.name)));
+        this.api.options('SPECIALE_CATEGORY').subscribe((r) => (this.categories = r.map((o) => o.name)));
         this.api.options('LOCATION').subscribe((r) => (this.locations = r.map((o) => o.name)));
     }
 
+    /** Stock value at cost: Σ prix d'achat × quantité (shown items). */
     get worth(): number {
-        return this.filtered.reduce((s, u) => s + (u.price || 0), 0);
+        return this.filtered.reduce((s, u) => s + (u.purchasePrice || 0) * (u.quantity ?? 0), 0);
     }
 
-    get filtered(): ArticleUnique[] {
+    /** Expected sales: Σ prix de vente × quantité (shown items). */
+    get retail(): number {
+        return this.filtered.reduce((s, u) => s + (u.sellingPrice || 0) * (u.quantity ?? 0), 0);
+    }
+
+    get units(): number {
+        return this.filtered.reduce((s, u) => s + (u.quantity ?? 0), 0);
+    }
+
+    get filtered(): ArticleSpeciale[] {
         const q = this.search.trim().toLowerCase();
         return this.items.filter(
             (u) =>
@@ -82,8 +94,8 @@ export class ArticleUniquesPage implements OnInit {
     }
 
     // Items grouped by category so the page reads like shelves.
-    get groups(): { category: string; items: ArticleUnique[] }[] {
-        const map = new Map<string, ArticleUnique[]>();
+    get groups(): { category: string; items: ArticleSpeciale[] }[] {
+        const map = new Map<string, ArticleSpeciale[]>();
         for (const u of this.filtered) {
             const key = u.category || 'Sans catégorie';
             map.set(key, [...(map.get(key) ?? []), u]);
@@ -97,9 +109,17 @@ export class ArticleUniquesPage implements OnInit {
         this.reload();
     }
 
-    open(item?: ArticleUnique): void {
+    open(item?: ArticleSpeciale): void {
         this.editingId = item?._id ?? null;
-        this.form.reset({ name: item?.name ?? '', category: item?.category || null, price: item?.price ?? null, emplacements: item?.emplacements ?? [], image: item?.image ?? '' });
+        this.form.reset({
+            name: item?.name ?? '',
+            category: item?.category || null,
+            purchasePrice: item?.purchasePrice ?? null,
+            sellingPrice: item?.sellingPrice ?? null,
+            quantity: item?.quantity ?? 1,
+            emplacements: item?.emplacements ?? [],
+            image: item?.image ?? ''
+        });
         this.dialog = true;
     }
 
@@ -118,21 +138,28 @@ export class ArticleUniquesPage implements OnInit {
     save(): void {
         if (this.form.invalid) return this.form.markAllAsTouched();
         const v = this.form.getRawValue();
-        this.api.saveUnique(this.editingId, { ...v, category: v.category ?? '' }).subscribe({
+        this.api.saveSpeciale(this.editingId, { ...v, category: v.category ?? '' }).subscribe({
             next: () => {
                 this.dialog = false;
-                this.done(this.editingId ? 'Article unique modifié' : 'Article unique ajouté');
+                this.done(this.editingId ? 'Article spécial modifié' : 'Article spécial ajouté');
             },
             error: (e) => this.fail(e)
         });
     }
 
-    remove(item: ArticleUnique): void {
+    /** Margin in % of the purchase price, null when not computable. */
+    margin(u: { purchasePrice?: number | null; sellingPrice?: number | null }): number | null {
+        const p = Number(u.purchasePrice ?? 0);
+        const s = Number(u.sellingPrice ?? 0);
+        return p > 0 && s > 0 ? Math.round(((s - p) / p) * 100) : null;
+    }
+
+    remove(item: ArticleSpeciale): void {
         this.confirm.confirm({
             message: `Supprimer « ${item.name} » ?`,
             header: 'Confirmation',
             icon: 'pi pi-exclamation-triangle',
-            accept: () => this.api.deleteUnique(item._id).subscribe({ next: () => this.done('Article unique supprimé'), error: (e) => this.fail(e) })
+            accept: () => this.api.deleteSpeciale(item._id).subscribe({ next: () => this.done('Article spécial supprimé'), error: (e) => this.fail(e) })
         });
     }
 

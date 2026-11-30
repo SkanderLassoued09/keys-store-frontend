@@ -83,7 +83,7 @@ export class OrderService implements OnInit {
     isSaving: boolean = false;
 
     // POS category/sub-category filtering + recents.
-    private readonly RECENT_KEY = 'recentArticles';
+    private readonly RECENT_KEY = 'recentArticles.v2'; // v2: articles identified by reference
     selectedCategoryId: string | null = null;
     selectedSubCategoryId: string | null = null;
     allCategories: any[] = [];
@@ -220,7 +220,7 @@ export class OrderService implements OnInit {
                     if (categoryId && this.refId(a?.category) !== categoryId) return false;
                     if (subCategoryId && this.refId(a?.subCategory) !== subCategoryId) return false;
                     if (term) {
-                        const hay = `${a?.family ?? ''} ${a?.name ?? ''} ${a?.reference ?? ''}`.toLowerCase();
+                        const hay = `${a?.family ?? ''} ${a?.reference ?? ''}`.toLowerCase();
                         if (!hay.includes(term)) return false;
                     }
                     return true;
@@ -234,7 +234,7 @@ export class OrderService implements OnInit {
                     const f = (a?.family ?? '').trim();
                     groups.set(f, [...(groups.get(f) ?? []), a]);
                 }
-                const byModel = (x: any, y: any) => String(x?.name ?? '').localeCompare(String(y?.name ?? ''), undefined, { numeric: true });
+                const byModel = (x: any, y: any) => String(x?.reference ?? '').localeCompare(String(y?.reference ?? ''), undefined, { numeric: true });
                 return [...groups.entries()]
                     .sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1))
                     .map(([family, list]) => ({ family, articles: list.sort(byModel) }));
@@ -447,7 +447,7 @@ export class OrderService implements OnInit {
         if (!article) return;
         const id = article._id ?? article.id;
         if (!id) return;
-        const slim = { _id: id, name: article.name, reference: article.reference, type: article.type, category: this.refId(article.category), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
+        const slim = { _id: id, reference: article.reference, family: article.family, type: article.type, category: this.refId(article.category), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
         this.recentArticles = [slim, ...this.recentArticles.filter((a) => a._id !== id)].slice(0, 8);
         try {
             localStorage.setItem(this.RECENT_KEY, JSON.stringify(this.recentArticles));
@@ -655,7 +655,8 @@ export class OrderService implements OnInit {
         // Create new article object with ALL required data
         const newItem = {
             id: this.articleSelectedForModal._id || this.articleSelectedForModal.id,
-            name: this.articleSelectedForModal.name,
+            // A sale line's label is the article reference.
+            name: this.articleSelectedForModal.reference,
             reference: this.articleSelectedForModal.reference,
             type: this.articleSelectedForModal.type,
             entryType: 'article' as const,

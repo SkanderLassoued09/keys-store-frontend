@@ -60,12 +60,12 @@ export class ArticleReturn implements OnInit {
     returns$ = this.store.select(ArticleReturnSelectors.selectAllArticleReturns);
     loading$ = this.store.select(ArticleReturnSelectors.selectArticleReturnLoading);
     articles$ = this.store.select(ArticleSelectors.selectAllArticles);
-    // Picker label "Famille · Modèle (réf) — stock N" so look-alike names (two "Cr2032") are told apart.
+    // Picker label "Famille · Référence — stock N" so equal references in two families are told apart.
     articleOptions$ = this.articles$.pipe(
         map((list) =>
             list.map((a: any) => ({
                 ...a,
-                label: [a.family, a.name].filter(Boolean).join(' · ') + (a.reference && a.reference !== a.name ? ` (${a.reference})` : '') + ` — stock ${a.shopQuantity ?? 0}`
+                label: [a.family, a.reference].filter(Boolean).join(' · ') + ` — stock ${a.shopQuantity ?? 0}`
             }))
         )
     );
@@ -85,7 +85,7 @@ export class ArticleReturn implements OnInit {
                             label: `${order.name} - ${order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'date inconnue'}`,
                             articleId,
                             customerName: order.customerName ?? '',
-                            articleName: article?.name ?? order.name
+                            articleName: article?.reference ?? order.name
                         };
                     })
             )
@@ -152,7 +152,7 @@ export class ArticleReturn implements OnInit {
     displayArticle(article: any): string {
         if (!article) return '-';
         if (typeof article === 'string') return '-';
-        return article.name || '-';
+        return article.reference || '-';
     }
 
     displayEmployee(employee: any): string {

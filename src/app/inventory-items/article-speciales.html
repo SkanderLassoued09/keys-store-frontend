@@ -4,24 +4,28 @@
 <div class="card">
     <div class="page-head">
         <div>
-            <h2 class="m-0">Articles uniques</h2>
-            <small class="text-surface-500">Serrures maison, serrures voiture, neimans… chaque pièce suivie une par une, avec sa photo.</small>
+            <h2 class="m-0">Articles spéciaux</h2>
+            <small class="text-surface-500">Serrures maison, serrures voiture, neimans… suivis avec leur photo, leurs prix et leur quantité.</small>
         </div>
         <div class="flex flex-wrap gap-2">
             <p-button label="Catégories" icon="pi pi-tags" severity="secondary" [outlined]="true" (onClick)="categoriesDialog = true" />
             <p-button label="Emplacements" icon="pi pi-map-marker" severity="secondary" [outlined]="true" (onClick)="locationsDialog = true" />
-            <p-button *ngIf="isAdmin" label="Nouvel article unique" icon="pi pi-plus" (onClick)="open()" />
+            <p-button *ngIf="isAdmin" label="Nouvel article spécial" icon="pi pi-plus" (onClick)="open()" />
         </div>
     </div>
 
     <div class="worth-row">
         <div class="worth-card">
             <small>Articles affichés</small>
-            <strong>{{ filtered.length }} / {{ items.length }}</strong>
+            <strong>{{ filtered.length }} / {{ items.length }} · {{ units }} u.</strong>
         </div>
         <div class="worth-card total">
-            <small>Valeur (prix cumulé)</small>
+            <small>Valeur (prix d'achat × quantité)</small>
             <strong>{{ worth | number: '1.3-3' }} TND</strong>
+        </div>
+        <div class="worth-card">
+            <small>Valeur de vente (prix de vente × quantité)</small>
+            <strong>{{ retail | number: '1.3-3' }} TND</strong>
         </div>
     </div>
 
@@ -41,7 +45,10 @@
                 <div class="unique-body">
                     <strong class="unique-name">{{ u.name }}</strong>
                     <span class="unique-field"><span>Catégorie</span>{{ u.category || '—' }}</span>
-                    <span class="unique-field"><span>Prix</span><b>{{ u.price | number: '1.3-3' }} TND</b></span>
+                    <span class="unique-field"><span>Prix d'achat</span>{{ u.purchasePrice | number: '1.3-3' }} TND</span>
+                    <span class="unique-field"><span>Prix de vente</span><b>{{ u.sellingPrice | number: '1.3-3' }} TND</b></span>
+                    <span class="unique-field"><span>Quantité</span><b>{{ u.quantity }}</b></span>
+                    <span class="unique-field" *ngIf="margin(u) !== null"><span>Marge</span>+{{ margin(u) }} %</span>
                     <span class="unique-field"><span>Emplacements</span></span>
                     <div class="chips">
                         <p-tag *ngFor="let e of u.emplacements" [value]="e" severity="secondary" icon="pi pi-map-marker" />
@@ -55,17 +62,17 @@
             </div>
         </div>
     </ng-container>
-    <p *ngIf="!filtered.length" class="text-center text-surface-500 py-6">Aucun article unique.</p>
+    <p *ngIf="!filtered.length" class="text-center text-surface-500 py-6">Aucun article spécial.</p>
 </div>
 
-<p-dialog [(visible)]="categoriesDialog" [modal]="true" [style]="{ width: '520px' }" header="Catégories des articles uniques" (onHide)="onOptionsChanged()">
-    <app-options-manager *ngIf="categoriesDialog" type="UNIQUE_CATEGORY" hint="Ex: Serrure maison, Neiman" />
+<p-dialog [(visible)]="categoriesDialog" [modal]="true" [style]="{ width: '520px' }" header="Catégories des articles spéciaux" (onHide)="onOptionsChanged()">
+    <app-options-manager *ngIf="categoriesDialog" type="SPECIALE_CATEGORY" hint="Ex: Serrure maison, Neiman" />
 </p-dialog>
 <p-dialog [(visible)]="locationsDialog" [modal]="true" [style]="{ width: '520px' }" header="Emplacements" (onHide)="onOptionsChanged()">
     <app-options-manager *ngIf="locationsDialog" type="LOCATION" hint="Ex: Vitrine, Étagère A2" />
 </p-dialog>
 
-<p-dialog [(visible)]="dialog" [modal]="true" [style]="{ width: '520px' }" [header]="editingId ? 'Modifier l’article unique' : 'Nouvel article unique'">
+<p-dialog [(visible)]="dialog" [modal]="true" [style]="{ width: '520px' }" [header]="editingId ? 'Modifier l’article spécial' : 'Nouvel article spécial'">
     <form [formGroup]="form" class="flex flex-col gap-3" (ngSubmit)="save()">
         <div class="image-picker">
             <img [src]="form.value.image || fallbackImage" alt="Aperçu" />
@@ -87,10 +94,22 @@
             <p-select inputId="uCategory" formControlName="category" [options]="categories" placeholder="Choisir une catégorie" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full" />
             <small class="text-surface-500" *ngIf="!categories.length">Aucune catégorie : créez-en via le bouton « Catégories ».</small>
         </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+                <label for="uBuy">Prix d'achat (TND) <span class="text-red-500">*</span></label>
+                <p-inputNumber inputId="uBuy" formControlName="purchasePrice" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-red-500" *ngIf="form.get('purchasePrice')?.invalid && form.get('purchasePrice')?.touched">Le prix d'achat est obligatoire.</small>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="uSell">Prix de vente (TND) <span class="text-red-500">*</span></label>
+                <p-inputNumber inputId="uSell" formControlName="sellingPrice" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3" styleClass="w-full" inputStyleClass="w-full" />
+                <small class="text-red-500" *ngIf="form.get('sellingPrice')?.invalid && form.get('sellingPrice')?.touched">Le prix de vente est obligatoire.</small>
+            </div>
+        </div>
         <div class="flex flex-col gap-1">
-            <label for="uPrice">Prix (TND) <span class="text-red-500">*</span></label>
-            <p-inputNumber inputId="uPrice" formControlName="price" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3" styleClass="w-full" inputStyleClass="w-full" />
-            <small class="text-red-500" *ngIf="form.get('price')?.invalid && form.get('price')?.touched">Le prix est obligatoire.</small>
+            <label for="uQty">Quantité <span class="text-red-500">*</span></label>
+            <p-inputNumber inputId="uQty" formControlName="quantity" [min]="0" [showButtons]="true" [useGrouping]="false" styleClass="w-full" inputStyleClass="w-full" />
+            <small class="text-red-500" *ngIf="form.get('quantity')?.invalid && form.get('quantity')?.touched">La quantité est obligatoire.</small>
         </div>
         <div class="flex flex-col gap-1">
             <label for="uPlaces">Emplacements</label>

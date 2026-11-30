@@ -222,7 +222,7 @@ export class EmployeeLedgerPage implements OnInit {
 
     displayArticle(article: any): string {
         if (!article || typeof article === 'string') return '-';
-        return article.name ?? '-';
+        return article.reference ?? '-';
     }
 
     private resetForm(): void {

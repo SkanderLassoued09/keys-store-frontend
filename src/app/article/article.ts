@@ -22,7 +22,7 @@ import { map, Observable, tap } from 'rxjs';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ArticleService } from '@/layout/service/article.service';
-import { expandVariantNames, guessFamily } from './variant-names';
+import { expandReferenceRange, guessFamily } from './reference-range';
 import * as ArticleAction from '../store/article-store/article.actions';
 import * as ArticleSelectors from '../store/article-store/article.selectors';
 import * as TransferActions from '../store/stock-transfer-store/stock-transfer.actions';
@@ -39,10 +39,9 @@ import { TagModule } from 'primeng/tag';
 import { DatePipe } from '@angular/common';
 
 export interface Article {
-    name?: string;
     reference?: string;
     purchasePrice?: string;
-    sellinPrice?: string;
+    sellingPrice?: string;
     stockQuantity?: number;
     shopQuantity?: number;
     fournisseur?: string;
@@ -143,16 +142,48 @@ export class Article {
         return this.families.find((f) => f.name.toLowerCase() === v.toLowerCase())?.name ?? v;
     }
 
-    /** Models that will be created from the "Modèle(s)" field (create mode only). */
-    get variantPreview(): string[] {
-        return this.isEditMode ? [] : expandVariantNames(this.articleForm.get('name')?.value ?? '');
+    // ===== Batch creation from a reference range (ul1 → ul10) =====
+    /** Per-reference prices in a batch; null = use the default price of the form. */
+    batchRows: { reference: string; purchasePrice: number | null; sellingPrice: number | null }[] = [];
+
+    /** References that will be created (create mode only): start, or start → end. */
+    get rangeResult() {
+        if (this.isEditMode) return { references: [], error: null };
+        return expandReferenceRange(this.articleForm.get('reference')?.value, this.articleForm.get('rangeEnd')?.value);
     }
 
-    /** Typing "VAC1-33" with an empty family pre-fills the family with "VAC". */
-    onModelsBlur(): void {
+    get isBatch(): boolean {
+        return this.rangeResult.references.length > 1;
+    }
+
+    /** Keep one row per generated reference, preserving prices already typed. */
+    private syncBatchRows(): void {
+        const refs = this.rangeResult.references;
+        if (refs.length <= 1) {
+            this.batchRows = [];
+            return;
+        }
+        const old = new Map(this.batchRows.map((r) => [r.reference.toLowerCase(), r]));
+        this.batchRows = refs.map((reference) => old.get(reference.toLowerCase()) ?? { reference, purchasePrice: null, sellingPrice: null });
+    }
+
+    /** Copy the default prices onto every row of the batch. */
+    applyDefaultPricesToBatch(): void {
+        const p = this.articleForm.get('purchasePrice')?.value as number | null;
+        const s = this.articleForm.get('sellingPrice')?.value as number | null;
+        this.batchRows = this.batchRows.map((r) => ({ ...r, purchasePrice: p, sellingPrice: s }));
+    }
+
+    rowPrice(row: { purchasePrice: number | null; sellingPrice: number | null }, key: 'purchasePrice' | 'sellingPrice'): number | null {
+        const v = row[key];
+        return v === null || v === undefined ? ((this.articleForm.get(key)?.value as number | null) ?? null) : v;
+    }
+
+    /** Typing "VAC12" with an empty family pre-fills the family with "VAC". */
+    onReferenceBlur(): void {
         const family = this.articleForm.get('family');
         if (this.isEditMode || family?.value) return;
-        const guess = guessFamily(this.variantPreview);
+        const guess = guessFamily(this.articleForm.get('reference')?.value);
         if (guess) family?.setValue(this.normalizeFamily(guess));
     }
 
@@ -175,11 +206,12 @@ export class Article {
         type: new FormControl(''),
         category: new FormControl<string | null>(null, Validators.required),
         subCategory: new FormControl<string | null>(null),
-        // Nom de famille groups models (UL → UL50, UL51…). `name` is the model;
-        // on create it may hold several models or a range ("VAC1-33").
+        // Nom de famille groups references (UL → UL50, UL51…). `reference` is
+        // the article's identifier; on create, `rangeEnd` turns it into a
+        // series (ul1 → ul10 creates ul1 … ul10).
         family: new FormControl('', Validators.required),
-        name: new FormControl('', Validators.required),
-        reference: new FormControl(''),
+        reference: new FormControl('', Validators.required),
+        rangeEnd: new FormControl(''),
         purchasePrice: new FormControl(null, Validators.required),
         sellingPrice: new FormControl(null, Validators.required),
         stockQuantity: new FormControl(null),
@@ -208,7 +240,7 @@ export class Article {
                     .map((a) => ({ ...a, familyLabel: (a.family ?? '').trim() || 'Sans famille' }))
                     .sort((a, b) => {
                         const none = Number(a.familyLabel === 'Sans famille') - Number(b.familyLabel === 'Sans famille');
-                        return none || a.familyLabel.localeCompare(b.familyLabel) || String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { numeric: true });
+                        return none || a.familyLabel.localeCompare(b.familyLabel) || String(a.reference ?? '').localeCompare(String(b.reference ?? ''), undefined, { numeric: true });
                     })
             )
         );
@@ -233,6 +265,14 @@ export class Article {
 
         this.article$!.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => (this.allArticles = list ?? []));
 
+        // Rebuild the per-reference price rows whenever the range changes.
+        for (const key of ['reference', 'rangeEnd'] as const) {
+            this.articleForm
+                .get(key)!
+                .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe(() => this.syncBatchRows());
+        }
+
         this.store
             .select(CategorySelectors.selectAllCategories)
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -255,6 +295,7 @@ export class Article {
         this.isEditMode = false;
         this.currentArticleId = null;
         this.articleForm.reset();
+        this.batchRows = [];
         this.applyPricesToFamily = false;
         this.submitted = false;
         this.articleDialog = true;
@@ -272,8 +313,8 @@ export class Article {
             category: this.refId(article.category),
             subCategory: this.refId(article.subCategory),
             family: article.family ?? '',
-            name: article.name,
-            reference: article.reference,
+            reference: article.reference ?? '',
+            rangeEnd: '',
             purchasePrice: article.purchasePrice,
             sellingPrice: article.sellingPrice,
             stockQuantity: article.stockQuantity,
@@ -295,26 +336,43 @@ export class Article {
         if (this.articleForm.invalid) {
             return;
         }
+        const range = this.rangeResult;
+        if (range.error) {
+            this.messages.add({ severity: 'warn', summary: 'Série invalide', detail: range.error });
+            return;
+        }
 
         // Derive the legacy `type` from the chosen category's name so POS
         // grouping (selectUniqueTypes) and any old type-based logic keep
         // working even though the Type field is no longer shown.
         const selectedCategory = this.allCategories.find((c) => c._id === this.articleForm.get('category')?.value);
         const family = this.normalizeFamily(this.articleForm.get('family')?.value);
+        const { rangeEnd, ...values } = this.articleForm.value;
         const payload = {
-            ...this.articleForm.value,
+            ...values,
+            reference: String(values.reference ?? '').trim(),
             family,
             type: selectedCategory?.name ?? this.articleForm.get('type')?.value ?? ''
         };
 
-        // Several models / a range → one bulk request (each model is its own article).
-        const models = this.variantPreview;
-        if (!this.isEditMode && models.length > 1) {
-            const articles = models.map((name) => ({ ...payload, name, reference: name }));
+        // A range → one bulk request: shared family / emplacement / category /
+        // stock, each reference with its own prices.
+        if (!this.isEditMode && this.isBatch) {
+            const articles = this.batchRows.map((row) => ({
+                ...payload,
+                reference: row.reference,
+                purchasePrice: this.rowPrice(row, 'purchasePrice'),
+                sellingPrice: this.rowPrice(row, 'sellingPrice')
+            }));
+            const missing = articles.find((a) => a.purchasePrice === null || a.sellingPrice === null);
+            if (missing) {
+                this.messages.add({ severity: 'warn', summary: 'Prix manquant', detail: `Indiquez les prix de « ${missing.reference} ».` });
+                return;
+            }
             this.articleApi.createMany(articles).subscribe({
                 next: () => {
                     this.store.dispatch(ArticleAction.loadArticle());
-                    this.messages.add({ severity: 'success', summary: `${models.length} articles créés`, detail: `Famille « ${family} »` });
+                    this.messages.add({ severity: 'success', summary: `${articles.length} articles créés`, detail: `${articles[0].reference} → ${articles[articles.length - 1].reference}` });
                     this.hideDialog();
                 },
                 error: (err) => this.messages.add({ severity: 'error', summary: 'Création impossible', detail: err?.error?.message || err?.message })
@@ -442,7 +500,7 @@ export class Article {
     formatArticleName(article: any): string {
         if (!article) return '—';
         if (typeof article === 'string') return '—';
-        return article.name ?? '—';
+        return article.reference ?? '—';
     }
 
     isShopLow(qty: number | null | undefined): boolean {
@@ -465,6 +523,7 @@ export class Article {
         this.isEditMode = false;
         this.currentArticleId = null;
         this.articleForm.reset();
+        this.batchRows = [];
     }
 
     // ===== Dynamic category → sub-category cascade =====
@@ -521,7 +580,7 @@ export class Article {
     // Get save button label dynamically
     getSaveButtonLabel(): string {
         if (this.isEditMode) return 'Enregistrer';
-        const n = this.variantPreview.length;
+        const n = this.rangeResult.references.length;
         return n > 1 ? `Créer ${n} articles` : "Créer l'article";
     }
 

@@ -80,7 +80,7 @@ export class AppMenu implements OnInit {
             {
                 label: 'Stock atelier',
                 items: [
-                    { label: 'Articles uniques', icon: 'pi pi-fw pi-key', routerLink: ['/pages/articles-uniques'] },
+                    { label: 'Articles spéciaux', icon: 'pi pi-fw pi-key', routerLink: ['/pages/articles-speciaux'] },
                     { label: 'Fournitures atelier', icon: 'pi pi-fw pi-wrench', routerLink: ['/pages/fournitures-atelier'] }
                 ]
             },

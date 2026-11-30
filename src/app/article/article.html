@@ -21,7 +21,7 @@
     [rowHover]="true"
     dataKey="id"
     [tableStyle]="{ 'min-width': '75rem' }"
-    [globalFilterFields]="['family', 'name', 'reference', 'type', 'articleType', 'category']"
+    [globalFilterFields]="['family', 'reference', 'emplacement', 'type', 'articleType', 'category']"
     currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
     [showCurrentPageReport]="true"
 >
@@ -36,8 +36,8 @@
         <tr>
             <!-- <th style="width: 3rem"><p-tableHeaderCheckbox /></th> -->
 
-            <th>Modèle</th>
             <th>Référence</th>
+            <th>Emplacement</th>
             <th>Prix d’achat</th>
             <th>Prix de vente</th>
             <th>Stock Maison</th>
@@ -54,7 +54,7 @@
             <td colspan="9">
                 <i class="pi pi-folder"></i>
                 <strong>{{ item.familyLabel }}</strong>
-                <span class="family-count" *ngIf="item.familyLabel !== 'Sans famille'">{{ familyCount(item.family) }} modèle(s)</span>
+                <span class="family-count" *ngIf="item.familyLabel !== 'Sans famille'">{{ familyCount(item.family) }} référence(s)</span>
             </td>
         </tr>
     </ng-template>
@@ -64,8 +64,8 @@
         <tr>
             <!-- <td><p-tableCheckbox [value]="item" /></td> -->
 
-            <td>{{ item.name }}</td>
-            <td>{{ item.reference }}</td>
+            <td><strong>{{ item.reference || '—' }}</strong></td>
+            <td>{{ item.emplacement || '—' }}</td>
             <td>{{ item.purchasePrice }}</td>
             <td>{{ item.sellingPrice }}</td>
             <td>{{ item.stockQuantity }}</td>
@@ -148,39 +148,40 @@
                     <small class="field-hint" *ngIf="familyCount(articleForm.get('family')?.value) as n">Famille existante · {{ n }} article(s)</small>
                 </div>
 
-                <!-- Model(s): one name, a list, or a range on create -->
+                <!-- Reference: the article's identifier (start of the series on create) -->
                 <div class="form-field flex-1">
-                    <label for="name">{{ isEditMode ? 'Modèle' : 'Modèle(s)' }} <span class="required">*</span></label>
-                    <input id="name" type="text" pInputText formControlName="name" (blur)="onModelsBlur()" [placeholder]="isEditMode ? 'Ex: VAC12' : 'Ex: VAC1-33 ou UL50, UL51'" />
-                    <small class="error-message" *ngIf="submitted && articleForm.get('name')?.invalid"> Le modèle est obligatoire </small>
+                    <label for="reference">{{ isEditMode ? 'Référence' : 'Référence (début)' }} <span class="required">*</span></label>
+                    <input id="reference" type="text" pInputText formControlName="reference" (blur)="onReferenceBlur()" placeholder="Ex: ul1" />
+                    <small class="error-message" *ngIf="submitted && articleForm.get('reference')?.invalid"> La référence est obligatoire </small>
                 </div>
             </div>
 
-            <!-- Live preview of what will be created -->
-            <div class="variant-preview" *ngIf="variantPreview.length > 1">
+            <!-- Series: end reference (create only) -->
+            <div class="form-row" *ngIf="!isEditMode">
+                <div class="form-field flex-1">
+                    <label for="rangeEnd">Référence de fin <small class="text-surface-500">(optionnel, pour créer une série)</small></label>
+                    <input id="rangeEnd" type="text" pInputText formControlName="rangeEnd" placeholder="Ex: ul10" />
+                    <small class="error-message" *ngIf="rangeResult.error">{{ rangeResult.error }}</small>
+                    <small class="field-hint" *ngIf="!rangeResult.error && !isBatch">Astuce : début « ul1 » et fin « ul10 » créent ul1, ul2 … ul10 d'un coup.</small>
+                </div>
+            </div>
+
+            <!-- Live preview of the series -->
+            <div class="variant-preview" *ngIf="isBatch">
                 <div class="variant-preview-title">
                     <i class="pi pi-sparkles"></i>
-                    {{ variantPreview.length }} articles seront créés dans « {{ articleForm.get('family')?.value || '…' }} » avec les mêmes prix, catégorie et stock
+                    {{ batchRows.length }} articles seront créés dans « {{ articleForm.get('family')?.value || '…' }} », même emplacement, catégorie et stock. Prix modifiables ligne par ligne ci-dessous.
                 </div>
                 <div class="variant-chips">
-                    <span class="variant-chip" *ngFor="let n of variantPreview.slice(0, 12)">{{ n }}</span>
-                    <span class="variant-chip more" *ngIf="variantPreview.length > 12">… {{ variantPreview[variantPreview.length - 1] }}</span>
-                </div>
-            </div>
-            <small class="field-hint" *ngIf="!isEditMode && variantPreview.length <= 1">Astuce : « VAC1-33 » crée VAC1 … VAC33 d'un coup. La famille se remplit toute seule.</small>
-
-            <div class="form-row" *ngIf="variantPreview.length <= 1">
-                <!-- Reference (single article only; ranges use the model as reference) -->
-                <div class="form-field flex-1">
-                    <label for="reference">Référence</label>
-                    <input id="reference" type="text" pInputText formControlName="reference" placeholder="Ex: REF-001" />
+                    <span class="variant-chip" *ngFor="let r of batchRows.slice(0, 12)">{{ r.reference }}</span>
+                    <span class="variant-chip more" *ngIf="batchRows.length > 12">… {{ batchRows[batchRows.length - 1].reference }}</span>
                 </div>
             </div>
         </div>
 
         <!-- 🔹 Pricing -->
         <div class="form-section">
-            <label class="section-label">Prix</label>
+            <label class="section-label">{{ isBatch ? 'Prix par défaut (série)' : 'Prix' }}</label>
 
             <div class="form-row">
                 <div class="form-field">
@@ -202,6 +203,52 @@
                 <label for="applyFamily"
                     >Appliquer ces prix aux <strong>{{ familyCount(articleForm.get('family')?.value) }}</strong> articles de la famille « {{ articleForm.get('family')?.value }} »</label
                 >
+            </div>
+
+            <!-- Series: own prices per reference (empty = default price above) -->
+            <div class="batch-prices" *ngIf="isBatch">
+                <div class="flex items-center justify-between mb-2">
+                    <small class="text-surface-500">Prix par référence (vide = prix par défaut)</small>
+                    <p-button label="Appliquer le prix par défaut à toutes" size="small" severity="secondary" [text]="true" (onClick)="applyDefaultPricesToBatch()" />
+                </div>
+                <table class="batch-table">
+                    <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Prix d'achat</th>
+                            <th>Prix de vente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let row of batchRows">
+                            <td>
+                                <strong>{{ row.reference }}</strong>
+                            </td>
+                            <td>
+                                <p-inputNumber
+                                    [(ngModel)]="row.purchasePrice"
+                                    [ngModelOptions]="{ standalone: true }"
+                                    [min]="0"
+                                    [minFractionDigits]="0"
+                                    [maxFractionDigits]="3"
+                                    [placeholder]="(articleForm.get('purchasePrice')?.value ?? '') + ''"
+                                    inputStyleClass="w-full"
+                                />
+                            </td>
+                            <td>
+                                <p-inputNumber
+                                    [(ngModel)]="row.sellingPrice"
+                                    [ngModelOptions]="{ standalone: true }"
+                                    [min]="0"
+                                    [minFractionDigits]="0"
+                                    [maxFractionDigits]="3"
+                                    [placeholder]="(articleForm.get('sellingPrice')?.value ?? '') + ''"
+                                    inputStyleClass="w-full"
+                                />
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
 
             <!-- Profit Margin -->
@@ -234,7 +281,7 @@
 
             <div class="form-row">
                 <div class="form-field">
-                    <label for="emplacement">Emplacement</label>
+                    <label for="emplacement">Emplacement<span *ngIf="isBatch"> (commun à toute la série)</span></label>
                     <p-select inputId="emplacement" formControlName="emplacement" [options]="locations" placeholder="Choisir un emplacement" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full" />
                     <small class="text-surface-500" *ngIf="!locations.length">Aucun emplacement : créez-en dans Paramètres → Emplacements.</small>
                 </div>
@@ -290,8 +337,8 @@
             <i class="pi pi-box text-lg"></i>
         </div>
         <div class="flex flex-col">
-            <span class="font-semibold text-surface-900">{{ transferArticle.name }}</span>
-            <span class="text-xs text-surface-500 font-mono">{{ transferArticle.reference || '—' }}</span>
+            <span class="font-semibold text-surface-900">{{ transferArticle.reference || '—' }}</span>
+            <span class="text-xs text-surface-500">{{ transferArticle.family || '' }}</span>
         </div>
     </div>
 

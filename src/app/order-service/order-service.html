@@ -43,9 +43,9 @@
                 Accès rapide<span *ngIf="selectedType"> — {{ selectedType }}</span>
             </h4>
             <div class="featured-list">
-                <button *ngFor="let article of (featuredForType$ | async) || []" class="featured-card" (click)="addArticle(article)" [title]="article.name">
-                    <strong>{{ article.name }}</strong>
-                    <small>{{ article.reference }}</small>
+                <button *ngFor="let article of (featuredForType$ | async) || []" class="featured-card" (click)="addArticle(article)" [title]="article.reference">
+                    <strong>{{ article.reference }}</strong>
+                    <small>{{ article.family }}</small>
                 </button>
             </div>
         </p-card>
@@ -54,9 +54,9 @@
         <p-card class="mb-3" *ngIf="recentArticles.length">
             <h4 class="panel-title"><i class="pi pi-history" style="margin-right: 0.4rem"></i> Articles récents</h4>
             <div class="recent-list">
-                <button *ngFor="let article of recentArticles" class="recent-chip" (click)="addArticle(article)" [title]="article.name">
-                    <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.name }}" />
-                    <span>{{ article.name }}</span>
+                <button *ngFor="let article of recentArticles" class="recent-chip" (click)="addArticle(article)" [title]="article.reference">
+                    <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.reference }}" />
+                    <span>{{ article.reference }}</span>
                 </button>
             </div>
         </p-card>
@@ -83,9 +83,9 @@
                 <div class="article-grid">
                     <div class="article-card" *ngFor="let article of group.articles">
                         <i *ngIf="article.featured" class="pi pi-star-fill article-fav"></i>
-                        <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.name }}" class="article-card-img" />
-                        <strong class="article-card-name">{{ article.name }}</strong>
-                        <small class="article-card-ref">{{ article.reference || '—' }}</small>
+                        <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.reference }}" class="article-card-img" />
+                        <strong class="article-card-name">{{ article.reference || '—' }}</strong>
+                        <small class="article-card-ref">{{ article.emplacement || '' }}</small>
                         <span class="article-card-stock" [class.green]="(article.shopQuantity ?? 0) >= 20" [class.red]="(article.shopQuantity ?? 0) < 20"> Stock: {{ article.shopQuantity ?? 0 }} </span>
                         <button class="btn-add" (click)="addArticle(article)" [disabled]="(article.shopQuantity ?? 0) <= 0">Ajouter</button>
                     </div>
@@ -118,7 +118,7 @@
                     <p-tag *ngIf="articleFormGroup.get('entryType')?.value === 'service'" value="Service" severity="info" />
 
                     <strong>{{ articleFormGroup.get('name')?.value }}</strong>
-                    <small>{{ articleFormGroup.get('reference')?.value }}</small>
+                    <small *ngIf="articleFormGroup.get('reference')?.value !== articleFormGroup.get('name')?.value">{{ articleFormGroup.get('reference')?.value }}</small>
                     <small *ngIf="articleFormGroup.get('entryType')?.value === 'service' && articleFormGroup.get('category')?.value">Catégorie : {{ articleFormGroup.get('category')?.value }}</small>
 
                     <label>QUANTITÉ</label>
@@ -174,8 +174,8 @@
         <div class="dialog-section">
             <label class="dialog-label">Article sélectionné</label>
             <div class="article-info">
-                <strong>{{ articleSelectedForModal?.name }}</strong>
-                <small>Réf: {{ articleSelectedForModal?.reference }}</small>
+                <strong>{{ articleSelectedForModal?.reference }}</strong>
+                <small *ngIf="articleSelectedForModal?.family">Famille : {{ articleSelectedForModal?.family }}</small>
             </div>
         </div>
 

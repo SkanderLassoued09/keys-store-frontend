@@ -3,12 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_CONFIG } from 'src/api.config';
 
-export interface ArticleUnique {
+// Special item (lock, neiman…) shown with its photo. Formerly "ArticleUnique".
+export interface ArticleSpeciale {
     _id: string;
     name: string;
     category?: string;
     image?: string;
-    price: number;
+    purchasePrice: number; // prix d'achat (unit)
+    sellingPrice: number; // prix de vente (unit)
+    quantity: number;
     emplacements: string[];
 }
 
@@ -24,13 +27,14 @@ export interface ShopSupply {
 }
 
 export interface Worth {
-    uniques: { value: number; count: number };
+    // value = Σ prix d'achat × quantité, retail = Σ prix de vente × quantité
+    speciales: { value: number; retail: number; quantity: number; count: number };
     supplies: { inventory: { value: number; quantity: number }; shop: { value: number; quantity: number }; value: number };
     total: number;
 }
 
-// LOCATION = emplacements (articles, uniques, supplies); the other two are categories.
-export type OptionType = 'LOCATION' | 'UNIQUE_CATEGORY' | 'SUPPLY_CATEGORY';
+// LOCATION = emplacements (articles, speciales, supplies); the other two are categories.
+export type OptionType = 'LOCATION' | 'SPECIALE_CATEGORY' | 'SUPPLY_CATEGORY';
 export interface InventoryOption {
     _id: string;
     type: OptionType;
@@ -62,14 +66,14 @@ export class InventoryItemsApi {
         return this.http.delete(`${this.api}/inventory-option/${id}`);
     }
 
-    uniques() {
-        return this.http.get<ArticleUnique[]>(`${this.api}/article-unique`);
+    speciales() {
+        return this.http.get<ArticleSpeciale[]>(`${this.api}/article-speciale`);
     }
-    saveUnique(id: string | null, body: unknown) {
-        return id ? this.http.put(`${this.api}/article-unique/${id}`, body) : this.http.post(`${this.api}/article-unique`, body);
+    saveSpeciale(id: string | null, body: unknown) {
+        return id ? this.http.put(`${this.api}/article-speciale/${id}`, body) : this.http.post(`${this.api}/article-speciale`, body);
     }
-    deleteUnique(id: string) {
-        return this.http.delete(`${this.api}/article-unique/${id}`);
+    deleteSpeciale(id: string) {
+        return this.http.delete(`${this.api}/article-speciale/${id}`);
     }
 
     supplies() {

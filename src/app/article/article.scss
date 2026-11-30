@@ -321,3 +321,24 @@
         font-size: 0.75rem;
     }
 }
+
+// Series: one price row per generated reference.
+.batch-prices {
+    margin-top: 0.75rem;
+    max-height: 18rem;
+    overflow: auto;
+}
+.batch-table {
+    width: 100%;
+    border-collapse: collapse;
+    th,
+    td {
+        padding: 0.3rem 0.4rem;
+        text-align: left;
+        border-bottom: 1px solid var(--surface-border, #e5e7eb);
+    }
+    th {
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+}
