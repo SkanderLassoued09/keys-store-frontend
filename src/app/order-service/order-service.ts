@@ -176,7 +176,7 @@ export class OrderService implements OnInit {
     articles$: Observable<any[]>;
     featuredForType$: Observable<any[]>;
     filteredArticles$: Observable<any[]>;
-    // Same articles, one section per family (UL, VAC…); no-family ones last.
+    // Same articles, one section per sub-category (Maxell, Trodat…); others last.
     familyGroups$: Observable<{ family: string; articles: any[] }[]>;
     categories$: Observable<any[]>;
     loading$: Observable<boolean>;
@@ -220,18 +220,20 @@ export class OrderService implements OnInit {
                     if (categoryId && this.refId(a?.category) !== categoryId) return false;
                     if (subCategoryId && this.refId(a?.subCategory) !== subCategoryId) return false;
                     if (term) {
-                        const hay = `${a?.family ?? ''} ${a?.reference ?? ''}`.toLowerCase();
+                        const hay = `${this.subCategoryName(a)} ${a?.reference ?? ''} ${a?.emplacement ?? ''}`.toLowerCase();
                         if (!hay.includes(term)) return false;
                     }
                     return true;
                 });
             })
         );
-        this.familyGroups$ = this.filteredArticles$.pipe(
-            map((articles) => {
+        // Re-group when sub-categories load (their names label the sections).
+        this.familyGroups$ = combineLatest([this.filteredArticles$, this.store.select(SubCategorySelectors.selectAllSubCategories)]).pipe(
+            map(([articles, subs]) => {
+                this.allSubCategories = subs ?? this.allSubCategories;
                 const groups = new Map<string, any[]>();
                 for (const a of articles) {
-                    const f = (a?.family ?? '').trim();
+                    const f = this.subCategoryName(a);
                     groups.set(f, [...(groups.get(f) ?? []), a]);
                 }
                 const byModel = (x: any, y: any) => String(x?.reference ?? '').localeCompare(String(y?.reference ?? ''), undefined, { numeric: true });
@@ -411,6 +413,12 @@ export class OrderService implements OnInit {
     }
 
     // Sub-categories of the currently selected category (chips row).
+    /** Sub-category name of an article ('' when it has none). */
+    subCategoryName(article: any): string {
+        const id = this.refId(article?.subCategory);
+        return id ? (this.allSubCategories.find((s) => s._id === id)?.name ?? '') : '';
+    }
+
     get subCategoriesForSelected(): any[] {
         if (!this.selectedCategoryId) return [];
         return this.allSubCategories.filter((s) => s.active !== false && this.refId(s.category) === this.selectedCategoryId);
@@ -447,7 +455,7 @@ export class OrderService implements OnInit {
         if (!article) return;
         const id = article._id ?? article.id;
         if (!id) return;
-        const slim = { _id: id, reference: article.reference, family: article.family, type: article.type, category: this.refId(article.category), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
+        const slim = { _id: id, reference: article.reference, type: article.type, category: this.refId(article.category), subCategory: this.refId(article.subCategory), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
         this.recentArticles = [slim, ...this.recentArticles.filter((a) => a._id !== id)].slice(0, 8);
         try {
             localStorage.setItem(this.RECENT_KEY, JSON.stringify(this.recentArticles));

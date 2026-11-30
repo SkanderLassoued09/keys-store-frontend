@@ -1,6 +1,6 @@
 // Run: node src/app/article/reference-range.check.mts   (Node ≥ 22.18, no build step)
 import assert from 'node:assert/strict';
-import { expandReferenceRange as r, guessFamily } from './reference-range.ts';
+import { expandReferenceRange as r } from './reference-range.ts';
 
 const refs = (a: string, b: string) => r(a, b).references;
 
@@ -28,7 +28,4 @@ assert.ok(r('UL50, UL55', 'UL60').error, 'list + end rejected');
 assert.deepEqual(refs('UL50 UL55 UL7', ''), ['UL50', 'UL55', 'UL7'], 'space-separated list');
 assert.deepEqual(refs('UL 50', 'UL 52'), ['UL 50', 'UL 51', 'UL 52'], 'spaced reference still a range start');
 assert.deepEqual(refs('Clé-Yale', ''), ['Clé-Yale'], 'dash without numbers is plain');
-assert.equal(guessFamily('VAC12'), 'VAC');
-assert.equal(guessFamily('UL 50'), 'UL');
-assert.equal(guessFamily('206'), '');
 console.log('reference-range: all checks passed');

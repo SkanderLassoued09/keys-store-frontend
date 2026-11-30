@@ -18,11 +18,11 @@ import { FormControl, FormControlName, FormGroup, FormsModule, ReactiveFormsModu
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
-import { map, Observable, tap } from 'rxjs';
+import { combineLatest, map, Observable, tap } from 'rxjs';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ArticleService } from '@/layout/service/article.service';
-import { expandReferenceRange, guessFamily } from './reference-range';
+import { expandReferenceRange } from './reference-range';
 import * as ArticleAction from '../store/article-store/article.actions';
 import * as ArticleSelectors from '../store/article-store/article.selectors';
 import * as TransferActions from '../store/stock-transfer-store/stock-transfer.actions';
@@ -109,37 +109,30 @@ export class Article {
     locations: string[] = [];
     private readonly messages = inject(MessageService);
 
-    // ===== Families (nom de famille) =====
+    // ===== Grouping by sub-category (e.g. Pile › Maxell) =====
     allArticles: any[] = [];
-    familySuggestions: string[] = [];
-    applyPricesToFamily = false;
-    // List rows sorted by family so the table can show one header per family.
+    applyPricesToSubCategory = false;
+    // List rows sorted by sub-category so the table shows one header per group.
     groupedArticles$: Observable<any[]> | undefined;
 
-    /** Existing families with their article count, most used first. */
-    get families(): { name: string; count: number }[] {
-        const counts = new Map<string, number>();
-        for (const a of this.allArticles) {
-            const f = (a.family ?? '').trim();
-            if (f) counts.set(f, (counts.get(f) ?? 0) + 1);
-        }
-        return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    /** Group label of an article: its sub-category, else its category. */
+    groupLabel(article: any): string {
+        const subId = this.refId(article?.subCategory);
+        const catId = this.refId(article?.category);
+        const sub = subId ? this.allSubCategories.find((s) => s._id === subId)?.name : null;
+        const cat = catId ? this.allCategories.find((c) => c._id === catId)?.name : null;
+        return sub || cat || 'Sans catégorie';
     }
 
-    familyCount(family: string | null | undefined): number {
-        const f = (family ?? '').trim().toLowerCase();
-        return f ? this.allArticles.filter((a) => (a.family ?? '').trim().toLowerCase() === f).length : 0;
+    /** Number of articles in the sub-category selected in the form. */
+    get subCategoryCount(): number {
+        const id = this.articleForm.get('subCategory')?.value;
+        return id ? this.allArticles.filter((a) => this.refId(a.subCategory) === id).length : 0;
     }
 
-    searchFamilies(event: { query: string }): void {
-        const q = (event.query ?? '').trim().toLowerCase();
-        this.familySuggestions = this.families.map((f) => f.name).filter((n) => n.toLowerCase().includes(q));
-    }
-
-    /** Reuse the existing spelling ("ul " → "UL") so one family never splits in two. */
-    private normalizeFamily(value: string | null | undefined): string {
-        const v = (value ?? '').trim().replace(/\s+/g, ' ');
-        return this.families.find((f) => f.name.toLowerCase() === v.toLowerCase())?.name ?? v;
+    get selectedSubCategoryName(): string {
+        const id = this.articleForm.get('subCategory')?.value;
+        return this.allSubCategories.find((s) => s._id === id)?.name ?? '';
     }
 
     // ===== Batch creation from a reference range (ul1 → ul10) =====
@@ -179,13 +172,6 @@ export class Article {
         return v === null || v === undefined ? ((this.articleForm.get(key)?.value as number | null) ?? null) : v;
     }
 
-    /** Typing "VAC12" with an empty family pre-fills the family with "VAC". */
-    onReferenceBlur(): void {
-        const family = this.articleForm.get('family');
-        if (this.isEditMode || family?.value) return;
-        const guess = guessFamily(this.articleForm.get('reference')?.value);
-        if (guess) family?.setValue(this.normalizeFamily(guess));
-    }
 
     providers: any[] = [];
 
@@ -206,10 +192,8 @@ export class Article {
         type: new FormControl(''),
         category: new FormControl<string | null>(null, Validators.required),
         subCategory: new FormControl<string | null>(null),
-        // Nom de famille groups references (UL → UL50, UL51…). `reference` is
-        // the article's identifier; on create, `rangeEnd` turns it into a
-        // series (ul1 → ul10 creates ul1 … ul10).
-        family: new FormControl('', Validators.required),
+        // `reference` is the article's identifier; on create it may hold a list
+        // (UL50, UL55, UL7) and `rangeEnd` turns it into a series (ul1 → ul10).
         reference: new FormControl('', Validators.required),
         rangeEnd: new FormControl(''),
         purchasePrice: new FormControl(null, Validators.required),
@@ -234,13 +218,17 @@ export class Article {
     ) {
         this.article$ = this.store.select(ArticleSelectors.selectAllArticles);
         this.loading$ = this.store.select(ArticleSelectors.selectArticleLoading);
-        this.groupedArticles$ = this.article$.pipe(
-            map((list) =>
+        this.groupedArticles$ = combineLatest([
+            this.article$,
+            this.store.select(CategorySelectors.selectAllCategories),
+            this.store.select(SubCategorySelectors.selectAllSubCategories)
+        ]).pipe(
+            map(([list]) =>
                 (list ?? [])
-                    .map((a) => ({ ...a, familyLabel: (a.family ?? '').trim() || 'Sans famille' }))
+                    .map((a) => ({ ...a, groupLabel: this.groupLabel(a) }))
                     .sort((a, b) => {
-                        const none = Number(a.familyLabel === 'Sans famille') - Number(b.familyLabel === 'Sans famille');
-                        return none || a.familyLabel.localeCompare(b.familyLabel) || String(a.reference ?? '').localeCompare(String(b.reference ?? ''), undefined, { numeric: true });
+                        const none = Number(a.groupLabel === 'Sans catégorie') - Number(b.groupLabel === 'Sans catégorie');
+                        return none || a.groupLabel.localeCompare(b.groupLabel) || String(a.reference ?? '').localeCompare(String(b.reference ?? ''), undefined, { numeric: true });
                     })
             )
         );
@@ -283,6 +271,12 @@ export class Article {
         // Note: takeUntilDestroyed() needs an explicit DestroyRef here because
         // ngOnInit is not an injection context — calling without one throws
         // NG0203 at runtime, silently breaking the subscription.
+        // Server refusals (duplicate reference, invalid price…) shown as a toast.
+        this.actions$.pipe(ofType(ArticleAction.createArticleFailure, ArticleAction.updateArticleFailure), takeUntilDestroyed(this.destroyRef)).subscribe(({ error }) => {
+            this.messages.add({ severity: 'error', summary: 'Enregistrement impossible', detail: error });
+            this.store.dispatch(ArticleAction.loadArticle());
+        });
+
         this.actions$.pipe(ofType(TransferActions.createTransferSuccess), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.transferDialog = false;
             this.transferArticle = null;
@@ -296,7 +290,7 @@ export class Article {
         this.currentArticleId = null;
         this.articleForm.reset();
         this.batchRows = [];
-        this.applyPricesToFamily = false;
+        this.applyPricesToSubCategory = false;
         this.submitted = false;
         this.articleDialog = true;
     }
@@ -312,7 +306,6 @@ export class Article {
             type: article.type,
             category: this.refId(article.category),
             subCategory: this.refId(article.subCategory),
-            family: article.family ?? '',
             reference: article.reference ?? '',
             rangeEnd: '',
             purchasePrice: article.purchasePrice,
@@ -324,7 +317,7 @@ export class Article {
         });
 
         this.applySubCategoryValidator();
-        this.applyPricesToFamily = false;
+        this.applyPricesToSubCategory = false;
         this.submitted = false;
         this.articleDialog = true;
     }
@@ -346,17 +339,15 @@ export class Article {
         // grouping (selectUniqueTypes) and any old type-based logic keep
         // working even though the Type field is no longer shown.
         const selectedCategory = this.allCategories.find((c) => c._id === this.articleForm.get('category')?.value);
-        const family = this.normalizeFamily(this.articleForm.get('family')?.value);
         const { rangeEnd, ...values } = this.articleForm.value;
         const payload = {
             ...values,
             reference: (!this.isEditMode && range.references[0]) || String(values.reference ?? '').trim(),
-            family,
             type: selectedCategory?.name ?? this.articleForm.get('type')?.value ?? ''
         };
 
-        // A range → one bulk request: shared family / emplacement / category /
-        // stock, each reference with its own prices.
+        // Several references → one bulk request: shared emplacement / category /
+        // sub-category / stock, each reference with its own prices.
         if (!this.isEditMode && this.isBatch) {
             const articles = this.batchRows.map((row) => ({
                 ...payload,
@@ -380,13 +371,15 @@ export class Article {
             return;
         }
 
-        if (this.isEditMode && this.currentArticleId && this.applyPricesToFamily && family) {
-            this.articleApi.setFamilyPrices(family, Number(payload.purchasePrice), Number(payload.sellingPrice)).subscribe({
+        const subCategoryId = this.articleForm.get('subCategory')?.value;
+        if (this.isEditMode && this.currentArticleId && this.applyPricesToSubCategory && subCategoryId) {
+            const label = this.selectedSubCategoryName;
+            this.articleApi.setSubCategoryPrices(subCategoryId, Number(payload.purchasePrice), Number(payload.sellingPrice)).subscribe({
                 next: (res) => {
                     this.store.dispatch(ArticleAction.loadArticle());
-                    this.messages.add({ severity: 'success', summary: 'Prix de la famille mis à jour', detail: `${res.modified} article(s) dans « ${family} »` });
+                    this.messages.add({ severity: 'success', summary: 'Prix de la sous-catégorie mis à jour', detail: `${res.modified} article(s) dans « ${label} »` });
                 },
-                error: (err) => this.messages.add({ severity: 'error', summary: 'Prix famille', detail: err?.error?.message || err?.message })
+                error: (err) => this.messages.add({ severity: 'error', summary: 'Prix sous-catégorie', detail: err?.error?.message || err?.message })
             });
         }
 

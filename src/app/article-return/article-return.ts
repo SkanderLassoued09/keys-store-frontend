@@ -60,12 +60,12 @@ export class ArticleReturn implements OnInit {
     returns$ = this.store.select(ArticleReturnSelectors.selectAllArticleReturns);
     loading$ = this.store.select(ArticleReturnSelectors.selectArticleReturnLoading);
     articles$ = this.store.select(ArticleSelectors.selectAllArticles);
-    // Picker label "Famille · Référence — stock N" so equal references in two families are told apart.
+    // Picker label "Référence (emplacement) — stock N".
     articleOptions$ = this.articles$.pipe(
         map((list) =>
             list.map((a: any) => ({
                 ...a,
-                label: [a.family, a.reference].filter(Boolean).join(' · ') + ` — stock ${a.shopQuantity ?? 0}`
+                label: `${a.reference ?? '—'}${a.emplacement ? ` (${a.emplacement})` : ''} — stock ${a.shopQuantity ?? 0}`
             }))
         )
     );

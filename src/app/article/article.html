@@ -14,14 +14,14 @@
     #dt
     [value]="(groupedArticles$ | async) || []"
     rowGroupMode="subheader"
-    groupRowsBy="familyLabel"
+    groupRowsBy="groupLabel"
     [loading]="(loading$ | async) || false"
     [rows]="10"
     [paginator]="true"
     [rowHover]="true"
     dataKey="id"
     [tableStyle]="{ 'min-width': '75rem' }"
-    [globalFilterFields]="['family', 'reference', 'emplacement', 'type', 'articleType', 'category']"
+    [globalFilterFields]="['groupLabel', 'reference', 'emplacement', 'type', 'articleType']"
     currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
     [showCurrentPageReport]="true"
 >
@@ -53,8 +53,7 @@
         <tr class="family-row">
             <td colspan="9">
                 <i class="pi pi-folder"></i>
-                <strong>{{ item.familyLabel }}</strong>
-                <span class="family-count" *ngIf="item.familyLabel !== 'Sans famille'">{{ familyCount(item.family) }} référence(s)</span>
+                <strong>{{ item.groupLabel }}</strong>
             </td>
         </tr>
     </ng-template>
@@ -122,36 +121,10 @@
             <label class="section-label">Informations générales</label>
 
             <div class="form-row">
-                <!-- Nom de famille: groups models (UL → UL50, UL51…) -->
-                <div class="form-field flex-1">
-                    <label for="family">Nom de famille <span class="required">*</span></label>
-                    <p-autocomplete
-                        inputId="family"
-                        formControlName="family"
-                        [suggestions]="familySuggestions"
-                        (completeMethod)="searchFamilies($event)"
-                        [dropdown]="true"
-                        [forceSelection]="false"
-                        placeholder="Ex: VAC, UL, Yale"
-                        appendTo="body"
-                        styleClass="w-full"
-                        inputStyleClass="w-full"
-                    >
-                        <ng-template let-family #item>
-                            <div class="flex justify-between gap-4 w-full">
-                                <span>{{ family }}</span>
-                                <small class="text-surface-500">{{ familyCount(family) }} article(s)</small>
-                            </div>
-                        </ng-template>
-                    </p-autocomplete>
-                    <small class="error-message" *ngIf="submitted && articleForm.get('family')?.invalid"> Le nom de famille est obligatoire </small>
-                    <small class="field-hint" *ngIf="familyCount(articleForm.get('family')?.value) as n">Famille existante · {{ n }} article(s)</small>
-                </div>
-
                 <!-- Reference: the article's identifier (start of the series on create) -->
                 <div class="form-field flex-1">
                     <label for="reference">{{ isEditMode ? 'Référence' : 'Référence(s)' }} <span class="required">*</span></label>
-                    <input id="reference" type="text" pInputText formControlName="reference" (blur)="onReferenceBlur()" [placeholder]="isEditMode ? 'Ex: UL50' : 'Ex: UL50, UL55, UL7 ou ul1'" />
+                    <input id="reference" type="text" pInputText formControlName="reference" [placeholder]="isEditMode ? 'Ex: UL50' : 'Ex: UL50, UL55, UL7 ou ul1'" />
                     <small class="error-message" *ngIf="submitted && articleForm.get('reference')?.invalid"> La référence est obligatoire </small>
                 </div>
             </div>
@@ -170,7 +143,7 @@
             <div class="variant-preview" *ngIf="isBatch">
                 <div class="variant-preview-title">
                     <i class="pi pi-sparkles"></i>
-                    {{ batchRows.length }} articles seront créés dans « {{ articleForm.get('family')?.value || '…' }} », même emplacement, catégorie et stock. Prix modifiables ligne par ligne ci-dessous.
+                    <span>{{ batchRows.length }} articles seront créés{{ selectedSubCategoryName ? ' dans « ' + selectedSubCategoryName + ' »' : '' }}, même emplacement, catégorie et stock. Prix modifiables ligne par ligne ci-dessous.</span>
                 </div>
                 <div class="variant-chips">
                     <span class="variant-chip" *ngFor="let r of batchRows.slice(0, 12)">{{ r.reference }}</span>
@@ -197,12 +170,10 @@
                 </div>
             </div>
 
-            <!-- Same prices for the whole family (edit only) -->
-            <div class="family-prices" *ngIf="isEditMode && familyCount(articleForm.get('family')?.value) > 1">
-                <p-checkbox inputId="applyFamily" [binary]="true" [(ngModel)]="applyPricesToFamily" [ngModelOptions]="{ standalone: true }" />
-                <label for="applyFamily"
-                    >Appliquer ces prix aux <strong>{{ familyCount(articleForm.get('family')?.value) }}</strong> articles de la famille « {{ articleForm.get('family')?.value }} »</label
-                >
+            <!-- Same prices for the whole sub-category (edit only) -->
+            <div class="family-prices" *ngIf="isEditMode && subCategoryCount > 1">
+                <p-checkbox inputId="applySub" [binary]="true" [(ngModel)]="applyPricesToSubCategory" [ngModelOptions]="{ standalone: true }" />
+                <label for="applySub">Appliquer ces prix aux <strong>{{ subCategoryCount }}</strong> articles de « {{ selectedSubCategoryName }} »</label>
             </div>
 
             <!-- Series: own prices per reference (empty = default price above) -->
@@ -338,7 +309,7 @@
         </div>
         <div class="flex flex-col">
             <span class="font-semibold text-surface-900">{{ transferArticle.reference || '—' }}</span>
-            <span class="text-xs text-surface-500">{{ transferArticle.family || '' }}</span>
+            <span class="text-xs text-surface-500">{{ displayClassification(transferArticle) }}</span>
         </div>
     </div>
 

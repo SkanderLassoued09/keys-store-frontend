@@ -73,10 +73,3 @@ function expandRange(start: string, end: string): ReferenceRange {
     for (let n = from; n <= to; n++) references.push(prefix + String(n).padStart(width, '0'));
     return { references, error: null };
 }
-
-// Family guessed from the reference: its leading letters ("VAC12" → "VAC",
-// "UL 50" → "UL"). Empty when the reference has no letter prefix ("206").
-export function guessFamily(reference: string | null | undefined): string {
-    const m = /^([^\d]*[A-Za-zÀ-ÿ][^\d]*)\d/.exec(clean(reference));
-    return m ? m[1].trim().replace(/[-_\s]+$/, '') : '';
-}

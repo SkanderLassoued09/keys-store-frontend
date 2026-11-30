@@ -45,7 +45,7 @@
             <div class="featured-list">
                 <button *ngFor="let article of (featuredForType$ | async) || []" class="featured-card" (click)="addArticle(article)" [title]="article.reference">
                     <strong>{{ article.reference }}</strong>
-                    <small>{{ article.family }}</small>
+                    <small>{{ subCategoryName(article) }}</small>
                 </button>
             </div>
         </p-card>
@@ -175,7 +175,7 @@
             <label class="dialog-label">Article sélectionné</label>
             <div class="article-info">
                 <strong>{{ articleSelectedForModal?.reference }}</strong>
-                <small *ngIf="articleSelectedForModal?.family">Famille : {{ articleSelectedForModal?.family }}</small>
+                <small *ngIf="subCategoryName(articleSelectedForModal)">{{ subCategoryName(articleSelectedForModal) }}</small>
             </div>
         </div>
 

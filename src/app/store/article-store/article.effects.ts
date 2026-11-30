@@ -27,7 +27,7 @@ export const createArticleEffect = createEffect(
             switchMap(({ article }) =>
                 articleService.createArticle(article).pipe(
                     map((article) => ArticleAction.createArticleSuccess({ article })),
-                    catchError((error) => of(ArticleAction.createArticleFailure({ error: error.message })))
+                    catchError((error) => of(ArticleAction.createArticleFailure({ error: error?.error?.message || error.message })))
                 )
             )
         );
@@ -42,7 +42,7 @@ export const updateArticleEffect = createEffect(
             switchMap(({ article }) =>
                 articleService.updateArticle(article.id, article).pipe(
                     map((article) => ArticleAction.updateArticleSuccess({ article })),
-                    catchError((error) => of(ArticleAction.updateArticleFailure({ error: error.message })))
+                    catchError((error) => of(ArticleAction.updateArticleFailure({ error: error?.error?.message || error.message })))
                 )
             )
         );
