@@ -121,21 +121,13 @@
             <label class="section-label">Informations générales</label>
 
             <div class="form-row">
-                <!-- Reference: the article's identifier (start of the series on create) -->
+                <!-- Reference: one or several, typed freely (no numbering) -->
                 <div class="form-field flex-1">
-                    <label for="reference">{{ isEditMode ? 'Référence' : 'Référence(s)' }} <span class="required">*</span></label>
-                    <input id="reference" type="text" pInputText formControlName="reference" [placeholder]="isEditMode ? 'Ex: UL50' : 'Ex: UL50, UL55, UL7 ou ul1'" />
+                    <label for="reference">Référence <span class="required">*</span></label>
+                    <input id="reference" type="text" pInputText formControlName="reference" [placeholder]="isEditMode ? 'Ex: 2055' : 'Ex: 2055, 3376, 2454'" />
                     <small class="error-message" *ngIf="submitted && articleForm.get('reference')?.invalid"> La référence est obligatoire </small>
-                </div>
-            </div>
-
-            <!-- Series: end reference (create only) -->
-            <div class="form-row" *ngIf="!isEditMode">
-                <div class="form-field flex-1">
-                    <label for="rangeEnd">Référence de fin <small class="text-surface-500">(optionnel, pour créer une série)</small></label>
-                    <input id="rangeEnd" type="text" pInputText formControlName="rangeEnd" placeholder="Ex: ul10" />
                     <small class="error-message" *ngIf="rangeResult.error">{{ rangeResult.error }}</small>
-                    <small class="field-hint" *ngIf="!rangeResult.error && !isBatch">Astuce : « UL50, UL55, UL7 » crée ces 3 articles ; « ul1 » + fin « ul10 » crée ul1 … ul10. Chaque référence a ensuite ses propres prix.</small>
+                    <small class="field-hint" *ngIf="!isEditMode && !rangeResult.error && !isBatch">Plusieurs articles : séparez les références par une virgule ou un espace (ex : 2055, 3376, 2454). Chaque référence a ensuite ses propres prix.</small>
                 </div>
             </div>
 
@@ -154,7 +146,7 @@
 
         <!-- 🔹 Pricing -->
         <div class="form-section">
-            <label class="section-label">{{ isBatch ? 'Prix par défaut (série)' : 'Prix' }}</label>
+            <label class="section-label">{{ isBatch ? 'Prix par défaut' : 'Prix' }}</label>
 
             <div class="form-row">
                 <div class="form-field">
@@ -252,7 +244,7 @@
 
             <div class="form-row">
                 <div class="form-field">
-                    <label for="emplacement">Emplacement<span *ngIf="isBatch"> (commun à toute la série)</span></label>
+                    <label for="emplacement">Emplacement<span *ngIf="isBatch"> (commun à tous les articles)</span></label>
                     <p-select inputId="emplacement" formControlName="emplacement" [options]="locations" placeholder="Choisir un emplacement" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full" />
                     <small class="text-surface-500" *ngIf="!locations.length">Aucun emplacement : créez-en dans Paramètres → Emplacements.</small>
                 </div>

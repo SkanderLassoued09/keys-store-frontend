@@ -22,7 +22,7 @@ import { combineLatest, map, Observable, tap } from 'rxjs';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ArticleService } from '@/layout/service/article.service';
-import { expandReferenceRange } from './reference-range';
+import { parseReferences } from './reference-range';
 import * as ArticleAction from '../store/article-store/article.actions';
 import * as ArticleSelectors from '../store/article-store/article.selectors';
 import * as TransferActions from '../store/stock-transfer-store/stock-transfer.actions';
@@ -142,7 +142,7 @@ export class Article {
     /** References that will be created (create mode only): start, or start → end. */
     get rangeResult() {
         if (this.isEditMode) return { references: [], error: null };
-        return expandReferenceRange(this.articleForm.get('reference')?.value, this.articleForm.get('rangeEnd')?.value);
+        return parseReferences(this.articleForm.get('reference')?.value);
     }
 
     get isBatch(): boolean {
@@ -192,10 +192,9 @@ export class Article {
         type: new FormControl(''),
         category: new FormControl<string | null>(null, Validators.required),
         subCategory: new FormControl<string | null>(null),
-        // `reference` is the article's identifier; on create it may hold a list
-        // (UL50, UL55, UL7) and `rangeEnd` turns it into a series (ul1 → ul10).
+        // `reference` is the article's identifier; on create it may hold a free
+        // list (2055, 3376, 2454), one article per reference, no numbering.
         reference: new FormControl('', Validators.required),
-        rangeEnd: new FormControl(''),
         purchasePrice: new FormControl(null, Validators.required),
         sellingPrice: new FormControl(null, Validators.required),
         stockQuantity: new FormControl(null),
@@ -254,12 +253,10 @@ export class Article {
         this.article$!.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => (this.allArticles = list ?? []));
 
         // Rebuild the per-reference price rows whenever the range changes.
-        for (const key of ['reference', 'rangeEnd'] as const) {
-            this.articleForm
-                .get(key)!
-                .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-                .subscribe(() => this.syncBatchRows());
-        }
+        this.articleForm
+            .get('reference')!
+            .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.syncBatchRows());
 
         this.store
             .select(CategorySelectors.selectAllCategories)
@@ -307,7 +304,6 @@ export class Article {
             category: this.refId(article.category),
             subCategory: this.refId(article.subCategory),
             reference: article.reference ?? '',
-            rangeEnd: '',
             purchasePrice: article.purchasePrice,
             sellingPrice: article.sellingPrice,
             stockQuantity: article.stockQuantity,
@@ -331,7 +327,7 @@ export class Article {
         }
         const range = this.rangeResult;
         if (range.error) {
-            this.messages.add({ severity: 'warn', summary: 'Série invalide', detail: range.error });
+            this.messages.add({ severity: 'warn', summary: 'Références invalides', detail: range.error });
             return;
         }
 
@@ -339,7 +335,7 @@ export class Article {
         // grouping (selectUniqueTypes) and any old type-based logic keep
         // working even though the Type field is no longer shown.
         const selectedCategory = this.allCategories.find((c) => c._id === this.articleForm.get('category')?.value);
-        const { rangeEnd, ...values } = this.articleForm.value;
+        const values = this.articleForm.value;
         const payload = {
             ...values,
             reference: (!this.isEditMode && range.references[0]) || String(values.reference ?? '').trim(),
@@ -363,7 +359,7 @@ export class Article {
             this.articleApi.createMany(articles).subscribe({
                 next: () => {
                     this.store.dispatch(ArticleAction.loadArticle());
-                    this.messages.add({ severity: 'success', summary: `${articles.length} articles créés`, detail: `${articles[0].reference} → ${articles[articles.length - 1].reference}` });
+                    this.messages.add({ severity: 'success', summary: `${articles.length} articles créés`, detail: articles.map((a) => a.reference).join(', ') });
                     this.hideDialog();
                 },
                 error: (err) => this.messages.add({ severity: 'error', summary: 'Création impossible', detail: err?.error?.message || err?.message })
