@@ -21,7 +21,7 @@
     [rowHover]="true"
     dataKey="id"
     [tableStyle]="{ 'min-width': '75rem' }"
-    [globalFilterFields]="['groupLabel', 'reference', 'emplacement', 'type', 'articleType']"
+    [globalFilterFields]="['groupLabel', 'reference', 'marque', 'family', 'emplacement', 'type', 'articleType']"
     currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
     [showCurrentPageReport]="true"
 >
@@ -37,6 +37,7 @@
             <!-- <th style="width: 3rem"><p-tableHeaderCheckbox /></th> -->
 
             <th>Référence</th>
+            <th>Marque</th>
             <th>Emplacement</th>
             <th>Prix d’achat</th>
             <th>Prix de vente</th>
@@ -51,7 +52,7 @@
     <!-- FAMILY HEADER -->
     <ng-template pTemplate="groupheader" let-item>
         <tr class="family-row">
-            <td colspan="9">
+            <td colspan="10">
                 <i class="pi pi-folder"></i>
                 <strong>{{ item.groupLabel }}</strong>
             </td>
@@ -64,6 +65,7 @@
             <!-- <td><p-tableCheckbox [value]="item" /></td> -->
 
             <td><strong>{{ item.reference || '—' }}</strong></td>
+            <td>{{ item.marque || item.family || '—' }}</td>
             <td>{{ item.emplacement || '—' }}</td>
             <td>{{ item.purchasePrice }}</td>
             <td>{{ item.sellingPrice }}</td>
@@ -121,6 +123,16 @@
             <label class="section-label">Informations générales</label>
 
             <div class="form-row">
+                <div class="form-field flex-1">
+                    <label for="marque">Marque</label>
+                    <input id="marque" type="text" pInputText formControlName="marque" list="marque-options" placeholder="Ex: Trodat" autocomplete="off" />
+                    <datalist id="marque-options">
+                        <option *ngFor="let m of marques" [value]="m"></option>
+                    </datalist>
+                </div>
+            </div>
+
+            <div class="form-row">
                 <!-- Reference: one or several, typed freely (no numbering) -->
                 <div class="form-field flex-1">
                     <label for="reference">Référence <span class="required">*</span></label>
@@ -135,7 +147,7 @@
             <div class="variant-preview" *ngIf="isBatch">
                 <div class="variant-preview-title">
                     <i class="pi pi-sparkles"></i>
-                    <span>{{ batchRows.length }} articles seront créés{{ selectedSubCategoryName ? ' dans « ' + selectedSubCategoryName + ' »' : '' }}, même emplacement, catégorie et stock. Prix modifiables ligne par ligne ci-dessous.</span>
+                    <span>{{ batchRows.length }} articles seront créés{{ selectedSubCategoryName ? ' dans « ' + selectedSubCategoryName + ' »' : '' }}, même emplacement et catégorie. Prix et quantités modifiables ligne par ligne ci-dessous.</span>
                 </div>
                 <div class="variant-chips">
                     <span class="variant-chip" *ngFor="let r of batchRows.slice(0, 12)">{{ r.reference }}</span>
@@ -171,8 +183,8 @@
             <!-- Series: own prices per reference (empty = default price above) -->
             <div class="batch-prices" *ngIf="isBatch">
                 <div class="flex items-center justify-between mb-2">
-                    <small class="text-surface-500">Prix par référence (vide = prix par défaut)</small>
-                    <p-button label="Appliquer le prix par défaut à toutes" size="small" severity="secondary" [text]="true" (onClick)="applyDefaultPricesToBatch()" />
+                    <small class="text-surface-500">Prix et quantités par référence (vide = valeur par défaut)</small>
+                    <p-button label="Appliquer les valeurs par défaut à toutes" size="small" severity="secondary" [text]="true" (onClick)="applyDefaultPricesToBatch()" />
                 </div>
                 <table class="batch-table">
                     <thead>
@@ -180,6 +192,8 @@
                             <th>Référence</th>
                             <th>Prix d'achat</th>
                             <th>Prix de vente</th>
+                            <th>Stock</th>
+                            <th>Magasin</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -209,6 +223,12 @@
                                     inputStyleClass="w-full"
                                 />
                             </td>
+                            <td>
+                                <p-inputNumber [(ngModel)]="row.stockQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" [placeholder]="(articleForm.get('stockQuantity')?.value ?? 0) + ''" inputStyleClass="w-full" />
+                            </td>
+                            <td>
+                                <p-inputNumber [(ngModel)]="row.shopQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" [placeholder]="(articleForm.get('shopQuantity')?.value ?? 0) + ''" inputStyleClass="w-full" />
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -223,7 +243,7 @@
 
         <!-- 🔹 Stock -->
         <div class="form-section">
-            <label class="section-label">Quantités</label>
+            <label class="section-label">{{ isBatch ? 'Quantités par défaut' : 'Quantités' }}</label>
 
             <div class="form-row">
                 <div class="form-field">

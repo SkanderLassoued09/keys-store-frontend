@@ -38,6 +38,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { TagModule } from 'primeng/tag';
 import { DatePipe } from '@angular/common';
 
+type BatchRow = { reference: string; purchasePrice: number | null; sellingPrice: number | null; stockQuantity: number | null; shopQuantity: number | null };
+
 export interface Article {
     reference?: string;
     purchasePrice?: string;
@@ -137,7 +139,7 @@ export class Article {
 
     // ===== Batch creation from a reference range (ul1 → ul10) =====
     /** Per-reference prices in a batch; null = use the default price of the form. */
-    batchRows: { reference: string; purchasePrice: number | null; sellingPrice: number | null }[] = [];
+    batchRows: BatchRow[] = [];
 
     /** References that will be created (create mode only): start, or start → end. */
     get rangeResult() {
@@ -157,17 +159,29 @@ export class Article {
             return;
         }
         const old = new Map(this.batchRows.map((r) => [r.reference.toLowerCase(), r]));
-        this.batchRows = refs.map((reference) => old.get(reference.toLowerCase()) ?? { reference, purchasePrice: null, sellingPrice: null });
+        this.batchRows = refs.map((reference) => old.get(reference.toLowerCase()) ?? { reference, purchasePrice: null, sellingPrice: null, stockQuantity: null, shopQuantity: null });
     }
 
     /** Copy the default prices onto every row of the batch. */
     applyDefaultPricesToBatch(): void {
         const p = this.articleForm.get('purchasePrice')?.value as number | null;
         const s = this.articleForm.get('sellingPrice')?.value as number | null;
-        this.batchRows = this.batchRows.map((r) => ({ ...r, purchasePrice: p, sellingPrice: s }));
+        const sq = this.articleForm.get('stockQuantity')?.value as number | null;
+        const mq = this.articleForm.get('shopQuantity')?.value as number | null;
+        this.batchRows = this.batchRows.map((r) => ({ ...r, purchasePrice: p, sellingPrice: s, stockQuantity: sq, shopQuantity: mq }));
     }
 
-    rowPrice(row: { purchasePrice: number | null; sellingPrice: number | null }, key: 'purchasePrice' | 'sellingPrice'): number | null {
+    /** Existing brands, for the Marque suggestions. */
+    get marques(): string[] {
+        const set = new Map<string, string>();
+        for (const a of this.allArticles as any[]) {
+            const m = String(a?.marque || a?.family || '').trim();
+            if (m && !set.has(m.toLowerCase())) set.set(m.toLowerCase(), m);
+        }
+        return [...set.values()].sort((a, b) => a.localeCompare(b));
+    }
+
+    rowPrice(row: BatchRow, key: 'purchasePrice' | 'sellingPrice' | 'stockQuantity' | 'shopQuantity'): number | null {
         const v = row[key];
         return v === null || v === undefined ? ((this.articleForm.get(key)?.value as number | null) ?? null) : v;
     }
@@ -195,6 +209,7 @@ export class Article {
         // `reference` is the article's identifier; on create it may hold a free
         // list (2055, 3376, 2454), one article per reference, no numbering.
         reference: new FormControl('', Validators.required),
+        marque: new FormControl(''),
         purchasePrice: new FormControl(null, Validators.required),
         sellingPrice: new FormControl(null, Validators.required),
         stockQuantity: new FormControl(null),
@@ -304,6 +319,7 @@ export class Article {
             category: this.refId(article.category),
             subCategory: this.refId(article.subCategory),
             reference: article.reference ?? '',
+            marque: article.marque || article.family || '',
             purchasePrice: article.purchasePrice,
             sellingPrice: article.sellingPrice,
             stockQuantity: article.stockQuantity,
@@ -349,7 +365,9 @@ export class Article {
                 ...payload,
                 reference: row.reference,
                 purchasePrice: this.rowPrice(row, 'purchasePrice'),
-                sellingPrice: this.rowPrice(row, 'sellingPrice')
+                sellingPrice: this.rowPrice(row, 'sellingPrice'),
+                stockQuantity: this.rowPrice(row, 'stockQuantity') ?? 0,
+                shopQuantity: this.rowPrice(row, 'shopQuantity') ?? 0
             }));
             const missing = articles.find((a) => a.purchasePrice === null || a.sellingPrice === null);
             if (missing) {
