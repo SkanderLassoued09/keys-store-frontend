@@ -124,11 +124,13 @@
 
             <div class="form-row">
                 <div class="form-field flex-1">
-                    <label for="marque">Marque</label>
-                    <input id="marque" type="text" pInputText formControlName="marque" list="marque-options" placeholder="Ex: Trodat" autocomplete="off" />
+                    <label for="marque">Marque <span class="required">*</span></label>
+                    <input id="marque" type="text" pInputText formControlName="marque" list="marque-options" placeholder="Ex: Varta" autocomplete="off" />
                     <datalist id="marque-options">
                         <option *ngFor="let m of marques" [value]="m"></option>
                     </datalist>
+                    <small class="error-message" *ngIf="submitted && articleForm.get('marque')?.invalid"> La marque est obligatoire </small>
+                    <small class="text-surface-500" *ngIf="!(submitted && articleForm.get('marque')?.invalid)">Même référence autorisée avec une autre marque (2032 — Varta / 2032 — Vinnic).</small>
                 </div>
             </div>
 

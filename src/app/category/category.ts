@@ -51,7 +51,8 @@ export class CategoryPage implements OnInit {
     categoryForm = new FormGroup({
         name: new FormControl('', Validators.required),
         image: new FormControl(''),
-        active: new FormControl(true)
+        active: new FormControl(true),
+        isService: new FormControl(false)
     });
 
     // ===== Integrated sub-category management (per category) =====
@@ -155,7 +156,7 @@ export class CategoryPage implements OnInit {
     openNew(): void {
         this.isEditMode = false;
         this.currentId = null;
-        this.categoryForm.reset({ name: '', image: '', active: true });
+        this.categoryForm.reset({ name: '', image: '', active: true, isService: false });
         this.dialogVisible = true;
     }
 
@@ -165,7 +166,8 @@ export class CategoryPage implements OnInit {
         this.categoryForm.reset({
             name: category.name,
             image: category.image ?? '',
-            active: category.active ?? true
+            active: category.active ?? true,
+            isService: category.isService ?? false
         });
         this.dialogVisible = true;
     }
@@ -198,7 +200,8 @@ export class CategoryPage implements OnInit {
         const payload = {
             name: this.categoryForm.value.name ?? '',
             image: this.categoryForm.value.image ?? '',
-            active: this.categoryForm.value.active ?? true
+            active: this.categoryForm.value.active ?? true,
+            isService: this.categoryForm.value.isService ?? false
         };
 
         if (this.isEditMode && this.currentId) {

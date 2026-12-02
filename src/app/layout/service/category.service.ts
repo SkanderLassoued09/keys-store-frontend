@@ -8,6 +8,8 @@ export interface Category {
     name: string;
     image?: string;
     active?: boolean;
+    /** Service category: shown as a photo card in the Shop « Créer Service » panel. */
+    isService?: boolean;
     createdAt?: string;
     updatedAt?: string;
 }

@@ -6,6 +6,9 @@ export const selectDashboardEmployees = createSelector(selectDashboardState, (st
 export const selectDashboardLoading = createSelector(selectDashboardState, (state) => state.loading);
 export const selectDashboardDateRange = createSelector(selectDashboardState, (state) => state.dateRange);
 export const selectDashboardError = createSelector(selectDashboardState, (state) => state.error);
+export const selectEmployeePrimes = createSelector(selectDashboardState, (state) => state.primes);
+export const selectEmployeePrimesLoading = createSelector(selectDashboardState, (state) => state.primesLoading);
+export const selectEmployeePrimesError = createSelector(selectDashboardState, (state) => state.primesError);
 
 // Roll-up totals across all employees for the header summary strip.
 export const selectDashboardTotals = createSelector(selectDashboardEmployees, (employees) => ({

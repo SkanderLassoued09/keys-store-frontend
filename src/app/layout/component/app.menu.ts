@@ -47,11 +47,14 @@ export class AppMenu implements OnInit {
         return [
             {
                 label: 'Analytique',
-                items: [{ label: 'Tableau de bord BI', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] }]
+                items: [{ label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] }]
             },
             {
                 label: 'Article',
-                items: [{ label: 'List Article', icon: 'pi pi-fw pi-home', routerLink: ['/pages/article'] }]
+                items: [
+                    { label: 'List Article', icon: 'pi pi-fw pi-home', routerLink: ['/pages/article'] },
+                    { label: 'Inventaire & Magasin', icon: 'pi pi-fw pi-th-large', routerLink: ['/pages/inventory-overview'] }
+                ]
             },
             {
                 label: 'Fournisseur',

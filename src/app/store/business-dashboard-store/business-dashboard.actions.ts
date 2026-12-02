@@ -1,6 +1,7 @@
 import { createAction, props } from '@ngrx/store';
-import { BusinessAnalytics } from '@/layout/service/analytics.service';
+import { HanoutPeriod, HanoutStats } from '@/layout/service/analytics.service';
 
-export const loadBusinessAnalytics = createAction('[Business Dashboard] Load', props<{ startDate: string; endDate: string }>());
-export const loadBusinessAnalyticsSuccess = createAction('[Business Dashboard] Load Success', props<{ data: BusinessAnalytics }>());
-export const loadBusinessAnalyticsFailure = createAction('[Business Dashboard] Load Failure', props<{ error: string }>());
+// "Statistique Hanout" dashboard.
+export const loadHanoutStats = createAction('[Statistique Hanout] Load', props<{ period: HanoutPeriod }>());
+export const loadHanoutStatsSuccess = createAction('[Statistique Hanout] Load Success', props<{ data: HanoutStats }>());
+export const loadHanoutStatsFailure = createAction('[Statistique Hanout] Load Failure', props<{ error: string }>());

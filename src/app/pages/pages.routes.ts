@@ -18,6 +18,7 @@ import { adminGuard } from '@/guards/admin.guard';
 import { ArticleSpecialesPage } from '@/inventory-items/article-speciales';
 import { ShopSuppliesPage } from '@/inventory-items/shop-supplies';
 import { EmplacementsPage } from '@/inventory-items/emplacements-page';
+import { InventoryOverviewPage } from '@/inventory-overview/inventory-overview';
 
 export default [
     { path: 'documentation', component: Documentation },
@@ -32,12 +33,13 @@ export default [
     { path: 'category', component: CategoryPage },
     { path: 'sub-category', redirectTo: 'category' },
     { path: 'employee-dashboard', component: EmployeeDashboard, canActivate: [adminGuard] },
-    { path: 'business-dashboard', component: BusinessDashboard, canActivate: [adminGuard] },
+    { path: 'business-dashboard', component: BusinessDashboard, canActivate: [adminGuard], title: 'Statistique Hanout' },
     { path: 'users', component: UsersPage, canActivate: [adminGuard] },
     { path: 'articles-speciaux', component: ArticleSpecialesPage, canActivate: [adminGuard] },
     { path: 'articles-uniques', redirectTo: 'articles-speciaux' },
     { path: 'fournitures-atelier', component: ShopSuppliesPage, canActivate: [adminGuard] },
     { path: 'emplacements', component: EmplacementsPage, canActivate: [adminGuard] },
+    { path: 'inventory-overview', component: InventoryOverviewPage, canActivate: [adminGuard], title: 'Inventaire & Magasin' },
     { path: 'employee-ledger', component: EmployeeLedgerPage },
     { path: 'work-task', component: WorkTaskPage },
     { path: 'empty', component: Empty },

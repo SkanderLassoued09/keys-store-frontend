@@ -7,14 +7,14 @@ import * as BusinessActions from './business-dashboard.actions';
 
 const extractBackendMessage = (error: any, fallback: string): string => error?.error?.message || error?.message || fallback;
 
-export const loadBusinessAnalytics$ = createEffect(
+export const loadHanoutStats$ = createEffect(
     (actions$ = inject(Actions), analyticsService = inject(AnalyticsService)) =>
         actions$.pipe(
-            ofType(BusinessActions.loadBusinessAnalytics),
-            switchMap(({ startDate, endDate }) =>
-                analyticsService.getBusiness(startDate, endDate).pipe(
-                    map((data) => BusinessActions.loadBusinessAnalyticsSuccess({ data })),
-                    catchError((error) => of(BusinessActions.loadBusinessAnalyticsFailure({ error: extractBackendMessage(error, 'Échec du chargement du tableau de bord') })))
+            ofType(BusinessActions.loadHanoutStats),
+            switchMap(({ period }) =>
+                analyticsService.getHanout(period).pipe(
+                    map((data) => BusinessActions.loadHanoutStatsSuccess({ data })),
+                    catchError((error) => of(BusinessActions.loadHanoutStatsFailure({ error: extractBackendMessage(error, 'Échec du chargement de Statistique Hanout') })))
                 )
             )
         ),

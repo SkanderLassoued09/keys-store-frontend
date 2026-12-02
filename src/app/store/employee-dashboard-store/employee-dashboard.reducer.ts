@@ -21,5 +21,8 @@ export const employeeDashboardReducer = createReducer(
         ...state,
         loading: false,
         error
-    }))
+    })),
+    on(DashboardActions.loadEmployeePrimes, (state) => ({ ...state, primesLoading: true, primesError: null })),
+    on(DashboardActions.loadEmployeePrimesSuccess, (state, { primes }) => ({ ...state, primes, primesLoading: false })),
+    on(DashboardActions.loadEmployeePrimesFailure, (state, { error }) => ({ ...state, primesLoading: false, primesError: error }))
 );

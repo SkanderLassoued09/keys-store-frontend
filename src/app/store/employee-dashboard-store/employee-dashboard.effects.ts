@@ -20,3 +20,17 @@ export const loadEmployeeAnalytics$ = createEffect(
         ),
     { functional: true }
 );
+
+export const loadEmployeePrimes$ = createEffect(
+    (actions$ = inject(Actions), analyticsService = inject(AnalyticsService)) =>
+        actions$.pipe(
+            ofType(DashboardActions.loadEmployeePrimes),
+            switchMap(({ year, month }) =>
+                analyticsService.getEmployeePrimes(year, month).pipe(
+                    map((primes) => DashboardActions.loadEmployeePrimesSuccess({ primes })),
+                    catchError((error) => of(DashboardActions.loadEmployeePrimesFailure({ error: extractBackendMessage(error, 'Échec du chargement des primes') })))
+                )
+            )
+        ),
+    { functional: true }
+);

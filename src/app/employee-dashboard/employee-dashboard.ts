@@ -24,11 +24,38 @@ export class EmployeeDashboard implements OnInit {
     loading$ = this.store.select(DashboardSelectors.selectDashboardLoading);
     totals$ = this.store.select(DashboardSelectors.selectDashboardTotals);
 
+    // Monthly primes (bénéfice prime − retour share, quarterly 50/50/100 cycle).
+    primes$ = this.store.select(DashboardSelectors.selectEmployeePrimes);
+    primesLoading$ = this.store.select(DashboardSelectors.selectEmployeePrimesLoading);
+    primesError$ = this.store.select(DashboardSelectors.selectEmployeePrimesError);
+    primeMonth: Date = new Date();
+    readonly monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
     // Range picker — defaults to the current month.
     dateRange: Date[] = this.currentMonthRange();
 
     ngOnInit(): void {
         this.load();
+        this.loadPrimes();
+    }
+
+    onPrimeMonthChange(value: Date | null): void {
+        if (!value) return;
+        this.primeMonth = value;
+        this.loadPrimes();
+    }
+
+    private loadPrimes(): void {
+        this.store.dispatch(
+            DashboardActions.loadEmployeePrimes({
+                year: this.primeMonth.getFullYear(),
+                month: this.primeMonth.getMonth() + 1
+            })
+        );
+    }
+
+    monthName(month: number): string {
+        return this.monthNames[month - 1] ?? String(month);
     }
 
     onRangeChange(range: Date[] | null): void {

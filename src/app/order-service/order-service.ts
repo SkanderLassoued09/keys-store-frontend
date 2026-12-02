@@ -100,15 +100,14 @@ export class OrderService implements OnInit {
     visible: boolean = false;
     articleSelectedForModal: any = null;
 
-    // Service modal state (Phase C)
+    // Service modal: category first (photo cards) → employee → price × quantity.
+    // No description / duration any more (still optional on the backend).
     serviceModalVisible: boolean = false;
     selectedServiceForm = new FormGroup({
-        title: new FormControl('', Validators.required),
         category: new FormControl('', Validators.required),
-        description: new FormControl(''),
         employee: new FormControl('', Validators.required),
-        duration: new FormControl(15, [Validators.required, Validators.min(1)]),
-        price: new FormControl<number | null>(null, [Validators.required, Validators.min(0)])
+        price: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
+        quantity: new FormControl<number | null>(1, [Validators.required, Validators.min(1)])
     });
 
     // Today's confirmed article sales dialog state.
@@ -122,7 +121,9 @@ export class OrderService implements OnInit {
     get selectedTotal(): number {
         return this.selectedArticlesFormArray.controls.reduce((sum, c) => {
             const v = c.value;
-            const line = v.entryType === 'service' ? Number(v.price) || 0 : (Number(v.sellingPrice) || 0) * (Number(v.quantity) || 0);
+            // Service `price` is the unit price; both kinds are unit × quantity.
+            const unit = v.entryType === 'service' ? Number(v.price) || 0 : Number(v.sellingPrice) || 0;
+            const line = unit * (Number(v.quantity) || 0);
             return sum + line;
         }, 0);
     }
@@ -153,13 +154,32 @@ export class OrderService implements OnInit {
         customerName: new FormControl('')
     });
 
-    readonly serviceCategoryOptions = [
-        { label: 'Clé voiture réparation', value: 'Clé voiture réparation' },
-        { label: 'Déplacement voiture', value: 'Déplacement voiture' },
-        { label: 'Déplacement maison', value: 'Déplacement maison' },
-        { label: 'Réparation contact', value: 'Réparation contact' },
-        { label: 'Autre', value: 'Autre' }
+    // Fallback service categories, used only until the admin flags categories
+    // as "service" (Paramètres → Catégories) and gives them a photo.
+    private readonly defaultServiceCategories = [
+        { _id: 'default-1', name: 'Clé voiture réparation', image: '' },
+        { _id: 'default-2', name: 'Déplacement voiture', image: '' },
+        { _id: 'default-3', name: 'Déplacement maison', image: '' },
+        { _id: 'default-4', name: 'Réparation contact', image: '' },
+        { _id: 'default-5', name: 'Autre', image: '' }
     ];
+
+    /** Service categories shown as photo cards at the top of the service panel. */
+    get serviceCategories(): any[] {
+        const flagged = this.allCategories.filter((c) => c?.isService);
+        return flagged.length ? flagged : this.defaultServiceCategories;
+    }
+
+    selectServiceCategory(cat: any): void {
+        this.selectedServiceForm.patchValue({ category: cat?.name ?? '' });
+        this.selectedServiceForm.get('category')?.markAsTouched();
+    }
+
+    /** Price × quantity of the service being created (preview in the modal). */
+    get serviceFormTotal(): number {
+        const v = this.selectedServiceForm.value;
+        return (Number(v.price) || 0) * (Number(v.quantity) || 0);
+    }
 
     // Employee list
     employeeList = [
@@ -204,7 +224,8 @@ export class OrderService implements OnInit {
         this.todayOrders$ = this.store.select(OrderServiceSelectors.selectTodayConfirmedOrders);
         this.todayRevenue$ = this.store.select(OrderServiceSelectors.selectTodayConfirmedRevenue);
 
-        this.categories$ = this.store.select(CategorySelectors.selectActiveCategories);
+        // Article filter cards: service categories belong to the service panel only.
+        this.categories$ = this.store.select(CategorySelectors.selectActiveCategories).pipe(map((list) => (list ?? []).filter((c: any) => !c?.isService)));
 
         // Featured/quick-access banner: pinned articles, narrowed by selected
         // type when one is active. The MAIN articles table stays untouched
@@ -220,7 +241,8 @@ export class OrderService implements OnInit {
                     if (categoryId && this.refId(a?.category) !== categoryId) return false;
                     if (subCategoryId && this.refId(a?.subCategory) !== subCategoryId) return false;
                     if (term) {
-                        const hay = `${this.subCategoryName(a)} ${a?.reference ?? ''} ${a?.emplacement ?? ''}`.toLowerCase();
+                        // Shop staff tell articles apart by marque (2032 — Varta vs 2032 — Vinnic).
+                        const hay = `${this.subCategoryName(a)} ${a?.reference ?? ''} ${this.marqueOf(a)}`.toLowerCase();
                         if (!hay.includes(term)) return false;
                     }
                     return true;
@@ -236,12 +258,24 @@ export class OrderService implements OnInit {
                     const f = this.subCategoryName(a);
                     groups.set(f, [...(groups.get(f) ?? []), a]);
                 }
-                const byModel = (x: any, y: any) => String(x?.reference ?? '').localeCompare(String(y?.reference ?? ''), undefined, { numeric: true });
+                const byModel = (x: any, y: any) =>
+                    String(x?.reference ?? '').localeCompare(String(y?.reference ?? ''), undefined, { numeric: true }) || this.marqueOf(x).localeCompare(this.marqueOf(y));
                 return [...groups.entries()]
                     .sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1))
                     .map(([family, list]) => ({ family, articles: list.sort(byModel) }));
             })
         );
+    }
+
+    /** Brand of an article (legacy rows may still carry it in `family`). */
+    marqueOf(article: any): string {
+        return String(article?.marque || article?.family || '').trim();
+    }
+
+    /** "2032 — Varta": how an article is named everywhere in the shop. */
+    articleLabel(article: any): string {
+        const m = this.marqueOf(article);
+        return m ? `${article?.reference ?? '—'} — ${m}` : (article?.reference ?? '—');
     }
 
     private refId(value: any): string | null {
@@ -357,6 +391,7 @@ export class OrderService implements OnInit {
             id: new FormControl(article.id),
             name: new FormControl(article.name),
             reference: new FormControl(article.reference),
+            marque: new FormControl(article.marque ?? ''),
             type: new FormControl(article.type),
             category: new FormControl(article.category || '', isService ? Validators.required : []),
             description: new FormControl(article.description || ''),
@@ -455,7 +490,7 @@ export class OrderService implements OnInit {
         if (!article) return;
         const id = article._id ?? article.id;
         if (!id) return;
-        const slim = { _id: id, reference: article.reference, type: article.type, category: this.refId(article.category), subCategory: this.refId(article.subCategory), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
+        const slim = { _id: id, reference: article.reference, marque: this.marqueOf(article), type: article.type, category: this.refId(article.category), subCategory: this.refId(article.subCategory), shopQuantity: article.shopQuantity, sellingPrice: article.sellingPrice };
         this.recentArticles = [slim, ...this.recentArticles.filter((a) => a._id !== id)].slice(0, 8);
         try {
             localStorage.setItem(this.RECENT_KEY, JSON.stringify(this.recentArticles));
@@ -476,12 +511,10 @@ export class OrderService implements OnInit {
     // ===== Service modal (Phase C) =====
     openServiceModal(): void {
         this.selectedServiceForm.reset({
-            title: '',
             category: '',
-            description: '',
             employee: '',
-            duration: 15,
-            price: null
+            price: null,
+            quantity: 1
         });
         this.serviceModalVisible = true;
     }
@@ -499,7 +532,7 @@ export class OrderService implements OnInit {
             this.messageService.add({
                 severity: 'warn',
                 summary: 'Validation',
-                detail: "Veuillez remplir le titre, la catégorie, l'employé, le temps et le prix.",
+                detail: "Choisissez une catégorie, l'employé, le prix et la quantité.",
                 life: 3000
             });
             return;
@@ -507,19 +540,18 @@ export class OrderService implements OnInit {
 
         const v = this.selectedServiceForm.value;
         const formGroup = this.createServiceFormGroup({
-            title: v.title,
+            title: v.category,
             category: v.category,
-            description: v.description,
             employee: v.employee,
-            duration: v.duration,
-            price: v.price
+            price: v.price,
+            quantity: v.quantity
         });
         this.selectedArticlesFormArray.push(formGroup);
 
         this.messageService.add({
             severity: 'success',
             summary: 'Service ajouté',
-            detail: `"${v.title}" ajouté à la commande`,
+            detail: `"${v.category}" ajouté à la commande`,
             life: 3000
         });
 
@@ -528,21 +560,21 @@ export class OrderService implements OnInit {
     }
 
     // FormGroup matching the right-panel layout but tagged as a service.
-    // Service-specific fields (description, price) are kept here; the right
-    // panel only renders price/duration when entryType === 'service'.
+    // `price` is the UNIT price; the line total is price × quantity.
     createServiceFormGroup(service: any): FormGroup {
         return new FormGroup({
             id: new FormControl(null),
-            name: new FormControl(service.title || '', Validators.required),
+            name: new FormControl(service.title || service.category || '', Validators.required),
             reference: new FormControl(''),
+            marque: new FormControl(''),
             type: new FormControl(''),
             category: new FormControl(service.category || '', Validators.required),
-            description: new FormControl(service.description || ''),
+            description: new FormControl(''),
             entryType: new FormControl('service'),
-            quantity: new FormControl(1, [Validators.required, Validators.min(1)]),
+            quantity: new FormControl(service.quantity || 1, [Validators.required, Validators.min(1)]),
             employee: new FormControl(service.employee || '', Validators.required),
             employeeName: new FormControl(''),
-            duration: new FormControl(service.duration || 15, [Validators.required, Validators.min(0)]),
+            duration: new FormControl(0),
             stockQuantity: new FormControl(null),
             sellingPrice: new FormControl(0),
             price: new FormControl(service.price ?? 0, [Validators.required, Validators.min(0)]),
@@ -664,8 +696,9 @@ export class OrderService implements OnInit {
         const newItem = {
             id: this.articleSelectedForModal._id || this.articleSelectedForModal.id,
             // A sale line's label is the article reference.
-            name: this.articleSelectedForModal.reference,
+            name: this.articleLabel(this.articleSelectedForModal),
             reference: this.articleSelectedForModal.reference,
+            marque: this.marqueOf(this.articleSelectedForModal),
             type: this.articleSelectedForModal.type,
             entryType: 'article' as const,
             quantity: formValues.quantity || 1,
@@ -807,13 +840,12 @@ export class OrderService implements OnInit {
 
             return {
                 name: value.name,
-                description: value.description || '',
                 quantity: value.quantity,
                 employee: value.employee,
-                duration: value.duration || 0,
-                // Service price is set directly in the modal; article price is
-                // unit selling-price × quantity.
-                price: isService ? Number(value.price ?? 0) : value.quantity * (value.sellingPrice ?? 0),
+                // `price` sent to the backend is always the LINE TOTAL:
+                // unit price × quantity (service unit price comes from the modal,
+                // article unit price is its selling price).
+                price: (isService ? Number(value.price ?? 0) : Number(value.sellingPrice ?? 0)) * Number(value.quantity ?? 0),
                 // entryType drives commission rate + revenue split server-side.
                 // Falls back to 'article' for legacy localStorage entries.
                 entryType: value.entryType || 'article',

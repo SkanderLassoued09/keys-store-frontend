@@ -209,7 +209,8 @@ export class Article {
         // `reference` is the article's identifier; on create it may hold a free
         // list (2055, 3376, 2454), one article per reference, no numbering.
         reference: new FormControl('', Validators.required),
-        marque: new FormControl(''),
+        // Required: (reference + marque) identifies an article (2032 — Varta ≠ 2032 — Vinnic).
+        marque: new FormControl('', [Validators.required, Validators.pattern(/\S/)]),
         purchasePrice: new FormControl(null, Validators.required),
         sellingPrice: new FormControl(null, Validators.required),
         stockQuantity: new FormControl(null),
@@ -354,6 +355,7 @@ export class Article {
         const values = this.articleForm.value;
         const payload = {
             ...values,
+            marque: String(values.marque ?? '').trim(),
             reference: (!this.isEditMode && range.references[0]) || String(values.reference ?? '').trim(),
             type: selectedCategory?.name ?? this.articleForm.get('type')?.value ?? ''
         };

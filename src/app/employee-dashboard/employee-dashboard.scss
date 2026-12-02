@@ -173,3 +173,80 @@
         grid-template-columns: repeat(3, 1fr);
     }
 }
+
+/* ===== Monthly primes & quarterly cycle ===== */
+.primes-section {
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--surface-200, #e5e7eb);
+    border-radius: 14px;
+    background: var(--surface-card, #fff);
+}
+
+.primes-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.primes-error {
+    color: #ef4444;
+    padding: 0.5rem 0;
+}
+
+.primes-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.primes-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 0.5rem;
+}
+
+.primes-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+
+    th,
+    td {
+        padding: 0.55rem 0.6rem;
+        border-bottom: 1px solid var(--surface-100, #f3f4f6);
+        text-align: left;
+        vertical-align: top;
+    }
+    th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        color: var(--surface-500, #6b7280);
+    }
+    .num {
+        text-align: right;
+        white-space: nowrap;
+    }
+    .neg {
+        color: #ef4444;
+    }
+    .paid {
+        color: #16a34a;
+        font-weight: 700;
+    }
+    tfoot td {
+        font-weight: 700;
+        border-top: 2px solid var(--surface-200, #e5e7eb);
+    }
+    .history {
+        display: flex;
+        gap: 0.6rem;
+        font-size: 0.75rem;
+        color: var(--surface-500, #6b7280);
+    }
+}

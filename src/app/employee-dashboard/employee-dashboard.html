@@ -10,6 +10,81 @@
     </div>
 </div>
 
+<!-- ===== Monthly primes & quarterly payout cycle ===== -->
+<div class="primes-section">
+    <div class="primes-head">
+        <div>
+            <h3 class="m-0">Primes du mois</h3>
+            <span class="text-surface-500 text-sm">
+                Prime sur bénéfice − part égale des pertes retours (min. 0 DT). Trimestre : mois 1 et 2 → 50 % payé + 50 % en réserve ; mois 3 → 100 % + réserve.
+            </span>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="primeMonth" class="font-semibold text-sm">Mois</label>
+            <p-datepicker id="primeMonth" [ngModel]="primeMonth" (ngModelChange)="onPrimeMonthChange($event)" view="month" dateFormat="mm/yy" [readonlyInput]="true" [showIcon]="true" appendTo="body" />
+        </div>
+    </div>
+
+    <div *ngIf="primesError$ | async as err" class="primes-error"><i class="pi pi-exclamation-triangle"></i> {{ err }}</div>
+    <div *ngIf="primesLoading$ | async" class="dash-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+
+    <ng-container *ngIf="primes$ | async as p">
+        <div class="primes-meta">
+            <p-tag [value]="'T' + p.quarter + ' — mois ' + p.monthInQuarter + '/3'" [severity]="p.isQuarterClose ? 'success' : 'info'" />
+            <span>{{ monthName(p.month) }} {{ p.year }}</span>
+            <span>Pertes retours du mois : <strong>{{ p.totalRetourLoss | number: '1.3-3' }} TND</strong></span>
+            <span>÷ {{ p.activeEmployeeCount }} employé(s) actif(s) = <strong>{{ p.perEmployeeDeduction | number: '1.3-3' }} TND</strong> chacun</span>
+        </div>
+
+        <div class="primes-table-wrap">
+            <table class="primes-table">
+                <thead>
+                    <tr>
+                        <th>Employé</th>
+                        <th class="num">Prime brute</th>
+                        <th class="num">Part retours déduite</th>
+                        <th class="num">Prime nette du mois</th>
+                        <th class="num">Payé ce mois</th>
+                        <th class="num">{{ p.isQuarterClose ? 'Réserve libérée' : 'Réserve trimestrielle' }}</th>
+                        <th class="num">{{ p.isQuarterClose ? 'Total payé (mois 3)' : 'Ajouté au mois 3' }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let e of p.employees">
+                        <td>
+                            <strong>{{ e.fullName || 'Sans nom' }}</strong>
+                            <div class="history">
+                                <span *ngFor="let h of e.history" [title]="'Net ' + (h.netPrime | number: '1.3-3') + ' TND'"> M{{ h.monthInQuarter }} : {{ h.netPrime | number: '1.3-3' }} </span>
+                            </div>
+                        </td>
+                        <td class="num">{{ e.grossPrime | number: '1.3-3' }}</td>
+                        <td class="num neg">− {{ e.retourShare | number: '1.3-3' }}</td>
+                        <td class="num"><strong>{{ e.netMonthlyPrime | number: '1.3-3' }}</strong></td>
+                        <td class="num paid">{{ e.paidThisMonth | number: '1.3-3' }}</td>
+                        <td class="num">{{ e.quarterlyReserve | number: '1.3-3' }}</td>
+                        <td class="num"><strong>{{ e.month3TotalPayout | number: '1.3-3' }}</strong></td>
+                    </tr>
+                    <tr *ngIf="!p.employees.length">
+                        <td colspan="7" class="text-center text-surface-500">Aucun employé actif.</td>
+                    </tr>
+                </tbody>
+                <tfoot *ngIf="p.employees.length">
+                    <tr>
+                        <td>Total</td>
+                        <td class="num">{{ p.totals.grossPrime | number: '1.3-3' }}</td>
+                        <td class="num"></td>
+                        <td class="num">{{ p.totals.netMonthlyPrime | number: '1.3-3' }}</td>
+                        <td class="num paid">{{ p.totals.paidThisMonth | number: '1.3-3' }}</td>
+                        <td class="num">{{ p.totals.quarterlyReserve | number: '1.3-3' }}</td>
+                        <td class="num"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <small class="text-surface-500">Montants en TND. Les primes des ventes enregistrées avant cette mise à jour restent calculées sur le prix de vente (valeur figée au moment de la vente).</small>
+    </ng-container>
+</div>
+
 <!-- Date range filter -->
 <div class="flex flex-col md:flex-row md:items-end gap-3 mb-5">
     <div class="flex flex-col gap-1">

@@ -1,15 +1,15 @@
-import { BusinessAnalytics } from '@/layout/service/analytics.service';
+import { HanoutPeriod, HanoutStats } from '@/layout/service/analytics.service';
 
 export interface BusinessDashboardState {
     loading: boolean;
-    dateRange: { startDate: string | null; endDate: string | null };
-    data: BusinessAnalytics | null;
+    period: HanoutPeriod;
+    data: HanoutStats | null;
     error: string | null;
 }
 
 export const initialState: BusinessDashboardState = {
     loading: false,
-    dateRange: { startDate: null, endDate: null },
+    period: 'month',
     data: null,
     error: null
 };

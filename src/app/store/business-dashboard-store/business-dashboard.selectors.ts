@@ -5,3 +5,4 @@ export const selectBusinessState = createFeatureSelector<BusinessDashboardState>
 export const selectBusinessData = createSelector(selectBusinessState, (state) => state.data);
 export const selectBusinessLoading = createSelector(selectBusinessState, (state) => state.loading);
 export const selectBusinessError = createSelector(selectBusinessState, (state) => state.error);
+export const selectBusinessPeriod = createSelector(selectBusinessState, (state) => state.period);

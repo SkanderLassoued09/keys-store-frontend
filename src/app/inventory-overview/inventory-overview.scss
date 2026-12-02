@@ -1,0 +1,180 @@
+.ov-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.ov-error {
+    color: #ef4444;
+    padding: 1rem;
+}
+
+.ov-totals {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .tot {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.9rem 1.1rem;
+        border-radius: 12px;
+        border: 1px solid var(--surface-200, #e5e7eb);
+        background: var(--surface-card, #fff);
+        span {
+            font-size: 0.85rem;
+            color: var(--surface-500, #6b7280);
+        }
+        strong {
+            font-size: 1.4rem;
+        }
+        &.inventory {
+            border-left: 5px solid #6366f1;
+        }
+        &.shop {
+            border-left: 5px solid #22c55e;
+        }
+    }
+}
+
+.ov-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .pool-btns {
+        display: flex;
+        gap: 0.5rem;
+    }
+    input[pInputText] {
+        min-width: 280px;
+    }
+}
+
+.ov-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ov-group {
+    border: 1px solid var(--surface-200, #e5e7eb);
+    border-radius: 12px;
+    background: var(--surface-card, #fff);
+    overflow: hidden;
+
+    &.unassigned {
+        border-style: dashed;
+        border-color: #f59e0b;
+    }
+}
+
+.ov-group-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface-50, #f9fafb);
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-size: 1rem;
+
+    small {
+        color: var(--surface-500, #6b7280);
+    }
+    .badges {
+        margin-left: auto;
+        display: flex;
+        gap: 0.5rem;
+    }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #fff;
+        &.inventory {
+            background: #6366f1;
+        }
+        &.shop {
+            background: #22c55e;
+        }
+    }
+}
+
+.ov-group-body {
+    padding: 0.5rem 1rem 1rem;
+}
+
+.ov-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 0.45rem 0.5rem;
+        border-bottom: 1px solid var(--surface-100, #f3f4f6);
+        text-align: left;
+    }
+    th {
+        font-size: 0.8rem;
+        color: var(--surface-500, #6b7280);
+        text-transform: uppercase;
+    }
+    .num {
+        text-align: right;
+        width: 7rem;
+    }
+    .ref {
+        font-weight: 700;
+    }
+}
+
+.ov-others {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+
+    .other {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        .name {
+            font-weight: 600;
+        }
+        small {
+            color: var(--surface-500, #6b7280);
+        }
+        .pool-tag {
+            margin-left: auto;
+            font-size: 0.8rem;
+            color: var(--surface-500, #6b7280);
+        }
+    }
+}
+
+.ov-empty {
+    text-align: center;
+    padding: 2rem;
+    color: var(--surface-500, #6b7280);
+}
+
+@media (max-width: 900px) {
+    .ov-totals {
+        grid-template-columns: 1fr 1fr;
+    }
+}

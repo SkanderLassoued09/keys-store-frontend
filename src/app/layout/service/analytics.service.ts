@@ -138,6 +138,67 @@ export interface BusinessAnalytics {
     summary: BusinessSummary;
 }
 
+// ===== Statistique Hanout (GET /analytics/hanout?period=) ====================
+export type HanoutPeriod = 'today' | 'week' | 'month';
+
+export interface StockPoolValue {
+    quantity: number;
+    purchaseValue: number;
+    sellingValue: number;
+}
+
+export interface HanoutStats {
+    period: { key: HanoutPeriod; start: string; end: string; granularity: 'hour' | 'day' };
+    summary: { totalRevenue: number; totalBenefice: number; salesCount: number };
+    stock: { shop: StockPoolValue; inventory: StockPoolValue };
+    returnsAndLowStock: {
+        returnsCount: number;
+        returnsMoneyLost: number;
+        lowStockThreshold: number;
+        lowStockCount: number;
+        lowStockItems: { articleId: string; reference: string; marque: string; shopQuantity: number; stockQuantity: number }[];
+    };
+    trend: { bucket: string; revenue: number; benefice: number }[];
+    topSold: { entryType: 'article' | 'service'; name: string; quantity: number; revenue: number }[];
+}
+
+// ===== Employee primes (GET /analytics/employee-primes?year=&month=) =========
+export interface EmployeePrimeMonth {
+    month: number;
+    monthInQuarter: number;
+    grossPrime: number;
+    retourShare: number;
+    netPrime: number;
+    held: number;
+    paidOwnShare: number;
+}
+
+export interface EmployeePrime {
+    employeeId: string;
+    fullName: string;
+    grossPrime: number;
+    retourShare: number;
+    netMonthlyPrime: number;
+    paidThisMonth: number;
+    heldThisMonth: number;
+    quarterlyReserve: number;
+    month3TotalPayout: number;
+    history: EmployeePrimeMonth[];
+}
+
+export interface EmployeePrimes {
+    year: number;
+    month: number;
+    quarter: number;
+    monthInQuarter: number;
+    isQuarterClose: boolean;
+    activeEmployeeCount: number;
+    totalRetourLoss: number;
+    perEmployeeDeduction: number;
+    employees: EmployeePrime[];
+    totals: { grossPrime: number; netMonthlyPrime: number; paidThisMonth: number; quarterlyReserve: number };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
     private readonly baseUrl = `${API_CONFIG.baseUrl}/analytics`;
@@ -156,5 +217,14 @@ export class AnalyticsService {
         if (startDate) params = params.set('startDate', startDate);
         if (endDate) params = params.set('endDate', endDate);
         return this.http.get<BusinessAnalytics>(`${this.baseUrl}/business`, { params });
+    }
+
+    getHanout(period: HanoutPeriod): Observable<HanoutStats> {
+        return this.http.get<HanoutStats>(`${this.baseUrl}/hanout`, { params: new HttpParams().set('period', period) });
+    }
+
+    getEmployeePrimes(year: number, month: number): Observable<EmployeePrimes> {
+        const params = new HttpParams().set('year', String(year)).set('month', String(month));
+        return this.http.get<EmployeePrimes>(`${this.baseUrl}/employee-primes`, { params });
     }
 }

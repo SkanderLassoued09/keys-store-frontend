@@ -5,19 +5,19 @@ import * as BusinessActions from './business-dashboard.actions';
 export const businessDashboardReducer = createReducer(
     initialState,
 
-    on(BusinessActions.loadBusinessAnalytics, (state, { startDate, endDate }) => ({
+    on(BusinessActions.loadHanoutStats, (state, { period }) => ({
         ...state,
         loading: true,
-        dateRange: { startDate, endDate },
+        period,
         error: null
     })),
-    on(BusinessActions.loadBusinessAnalyticsSuccess, (state, { data }) => ({
+    on(BusinessActions.loadHanoutStatsSuccess, (state, { data }) => ({
         ...state,
         data,
         loading: false,
         error: null
     })),
-    on(BusinessActions.loadBusinessAnalyticsFailure, (state, { error }) => ({
+    on(BusinessActions.loadHanoutStatsFailure, (state, { error }) => ({
         ...state,
         loading: false,
         error
