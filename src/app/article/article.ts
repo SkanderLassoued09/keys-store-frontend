@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { ChangeDetectorRef, Component, DestroyRef, inject, ViewChild } from '@angular/core';
 import { ButtonModule, Button } from 'primeng/button';
 import { ConfirmDialog, ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -82,6 +83,7 @@ export interface Article {
     styleUrl: './article.scss'
 })
 export class Article {
+    private readonly deleteConfirm = inject(ConfirmationService);
     // Dialog state
     articleDialog: boolean = false;
     submitted: boolean = false;
@@ -518,11 +520,7 @@ export class Article {
 
     // Delete article
     deleteArticle(article: any) {
-        this.store.dispatch(
-            ArticleAction.deleteArticle({
-                id: article._id
-            })
-        );
+        confirmDelete(this.deleteConfirm, () => this.store.dispatch(ArticleAction.deleteArticle({ id: article._id })), 'cet article');
     }
 
     // Hide dialog

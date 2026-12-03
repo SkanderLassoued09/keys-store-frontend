@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { confirmDelete } from '@/core/confirm-delete';
+import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { Button } from 'primeng/button';
@@ -25,6 +26,7 @@ import * as ClientSelectors from '../store/client-store/client.selectors';
     styleUrl: './client.scss'
 })
 export class Client {
+    private readonly deleteConfirm = inject(ConfirmationService);
     // BL / BC / invoice tracking dialog (the only client feature besides contact info).
     documentsVisible = false;
     documentsOwner: { id: string; name: string } | null = null;
@@ -123,11 +125,7 @@ export class Client {
 
     // Delete client
     deleteClient(client: any) {
-        this.store.dispatch(
-            ClientActions.deleteClient({
-                id: client._id
-            })
-        );
+        confirmDelete(this.deleteConfirm, () => this.store.dispatch(ClientActions.deleteClient({ id: client._id })), 'ce client');
     }
 
     // Hide dialog

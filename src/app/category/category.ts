@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -142,15 +143,7 @@ export class CategoryPage implements OnInit {
 
     removeSubCategory(subCategory: SubCategory): void {
         if (!subCategory._id) return;
-        this.confirmationService.confirm({
-            message: `Supprimer la sous-catégorie "${subCategory.name}" ?`,
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Oui',
-            rejectLabel: 'Non',
-            acceptButtonStyleClass: 'p-button-danger',
-            accept: () => this.store.dispatch(SubCategoryActions.deleteSubCategory({ id: subCategory._id as string }))
-        });
+        confirmDelete(this.confirmationService, () => this.store.dispatch(SubCategoryActions.deleteSubCategory({ id: subCategory._id as string })), `la sous-catégorie « ${subCategory.name} »`);
     }
 
     openNew(): void {
@@ -213,15 +206,7 @@ export class CategoryPage implements OnInit {
 
     remove(category: Category): void {
         if (!category._id) return;
-        this.confirmationService.confirm({
-            message: `Supprimer la catégorie "${category.name}" ?`,
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Oui',
-            rejectLabel: 'Non',
-            acceptButtonStyleClass: 'p-button-danger',
-            accept: () => this.store.dispatch(CategoryActions.deleteCategory({ id: category._id as string }))
-        });
+        confirmDelete(this.confirmationService, () => this.store.dispatch(CategoryActions.deleteCategory({ id: category._id as string })), `la catégorie « ${category.name} »`);
     }
 
     onImgError(event: Event): void {

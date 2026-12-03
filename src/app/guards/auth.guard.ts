@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@/layout/service/auth.service';
+import { RoleService } from '@/layout/service/role.service';
 
 // Requires a logged-in user. Unauthenticated access (UI or direct URL) is sent
 // to /login, preserving the intended destination for post-login redirect.
@@ -13,8 +14,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
 
 export const authChildGuard: CanActivateChildFn = (route, state) => authGuard(route, state);
 
-// Shop counter: same check, but unauthenticated users land on the shop's own login page.
+// Shop counter (POS): employee (shop) accounts only. Unauthenticated users land
+// on the shop's own login page; an admin account is sent to its own interface.
 export const shopGuard: CanActivateFn = () => {
     const auth = inject(AuthService);
-    return auth.isAuthenticated() ? true : inject(Router).createUrlTree(['/shop/login']);
+    const router = inject(Router);
+    if (!auth.isAuthenticated()) return router.createUrlTree(['/shop/login']);
+    return inject(RoleService).isEmployee() ? true : router.createUrlTree(['/']);
 };

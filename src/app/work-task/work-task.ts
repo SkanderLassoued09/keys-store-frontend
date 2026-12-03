@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -161,15 +162,7 @@ export class WorkTaskPage implements OnInit {
 
     remove(task: WorkTask): void {
         if (!task._id) return;
-        this.confirmationService.confirm({
-            message: `Supprimer la tâche "${task.title}" ?`,
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Oui',
-            rejectLabel: 'Non',
-            acceptButtonStyleClass: 'p-button-danger',
-            accept: () => this.store.dispatch(TaskActions.deleteTask({ id: task._id as string }))
-        });
+        confirmDelete(this.confirmationService, () => this.store.dispatch(TaskActions.deleteTask({ id: task._id as string })), `la tâche « ${task.title} »`);
     }
 
     displayEmployee(employee: any): string {

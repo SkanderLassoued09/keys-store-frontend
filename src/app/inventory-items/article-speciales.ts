@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -155,12 +156,7 @@ export class ArticleSpecialesPage implements OnInit {
     }
 
     remove(item: ArticleSpeciale): void {
-        this.confirm.confirm({
-            message: `Supprimer « ${item.name} » ?`,
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            accept: () => this.api.deleteSpeciale(item._id).subscribe({ next: () => this.done('Article spécial supprimé'), error: (e) => this.fail(e) })
-        });
+        confirmDelete(this.confirm, () => this.api.deleteSpeciale(item._id).subscribe({ next: () => this.done('Article spécial supprimé'), error: (e) => this.fail(e) }), `« ${item.name} »`);
     }
 
     onImgError(event: Event): void {

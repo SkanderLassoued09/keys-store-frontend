@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, EventEmitter, inject, Input, OnChanges, Output, ViewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { confirmDelete } from '@/core/confirm-delete';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
@@ -35,10 +37,11 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 @Component({
     selector: 'app-documents-dialog',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule, TagModule, ToastModule],
-    providers: [MessageService],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, DatePickerModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule, TagModule, ToastModule, ConfirmDialogModule],
+    providers: [MessageService, ConfirmationService],
     template: `
         <p-toast />
+        <p-confirmDialog [style]="{ width: '420px' }" />
         <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true" [style]="{ width: '95vw', maxWidth: '1000px' }" [header]="'Documents — ' + ownerName">
             <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end mb-4" (ngSubmit)="save()">
                 <div class="flex flex-col gap-1">
@@ -104,6 +107,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export class DocumentsDialog implements OnChanges {
     private readonly http = inject(HttpClient);
     private readonly messages = inject(MessageService);
+    private readonly confirmation = inject(ConfirmationService);
     private readonly baseUrl = `${API_CONFIG.baseUrl}/document`;
 
     @Input() visible = false;
@@ -214,11 +218,15 @@ export class DocumentsDialog implements OnChanges {
     }
 
     remove(doc: TrackedDocument): void {
-        if (!confirm(`Supprimer ce document (${this.typeLabel(doc.type)} ${doc.number || ''}) ?`)) return;
-        this.http.delete(`${this.baseUrl}/${doc._id}`).subscribe({
-            next: () => this.load(),
-            error: (err) => this.toastError(err)
-        });
+        confirmDelete(
+            this.confirmation,
+            () =>
+                this.http.delete(`${this.baseUrl}/${doc._id}`).subscribe({
+                    next: () => this.load(),
+                    error: (err) => this.toastError(err)
+                }),
+            `ce document (${this.typeLabel(doc.type)} ${doc.number || ''})`
+        );
     }
 
     private toastError(err: any): void {

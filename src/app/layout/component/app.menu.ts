@@ -1,9 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { AppMenuitem } from './app.menuitem';
-import { RoleService } from '../service/role.service';
 
 @Component({
     selector: 'app-menu',
@@ -20,31 +19,12 @@ import { RoleService } from '../service/role.service';
 })
 export class AppMenu implements OnInit {
     model: MenuItem[] = [];
-    private readonly roleService = inject(RoleService);
 
     ngOnInit() {
-        // The menu IS the navigation surface, so it's built from the role, not
-        // the URL. Employees get the operational interface only; owners get the
-        // full admin menu. Route guards enforce the same split against direct URLs.
-        this.model = this.roleService.isEmployee() ? this.employeeMenu() : this.ownerMenu();
-    }
-
-    // ===== Employee interface: operational tools only =====
-    private employeeMenu(): MenuItem[] {
-        return [
-            {
-                label: 'Espace employé',
-                items: [
-                    { label: 'Shop Interface', icon: 'pi pi-fw pi-shopping-cart', routerLink: ['/order-service'] },
-                    { label: 'Tableau des tâches', icon: 'pi pi-fw pi-check-square', routerLink: ['/pages/work-task'] }
-                ]
-            }
-        ];
-    }
-
-    // ===== Owner interface: full system control =====
-    private ownerMenu(): MenuItem[] {
-        return [
+        // Only admins reach this shell (shellChildGuard sends any other role to
+        // the shop POS), so there is a single owner menu and no link to the shop.
+        // Returns, users and the task board open as modals from the top bar.
+        this.model = [
             {
                 label: 'Analytique',
                 items: [{ label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] }]
@@ -57,8 +37,19 @@ export class AppMenu implements OnInit {
                 ]
             },
             {
-                label: 'Fournisseur',
-                items: [{ label: 'List Fournisseur', icon: 'pi pi-fw pi-home', routerLink: ['/pages/provider'] }]
+                label: 'Service',
+                items: [{ label: 'Inventory Interface', icon: 'pi pi-fw pi-home', routerLink: ['/pages/order-service-list'] }]
+            },
+            {
+                label: 'Atelier',
+                items: [
+                    { label: 'Articles spéciaux', icon: 'pi pi-fw pi-key', routerLink: ['/pages/articles-speciaux'] },
+                    { label: 'Fournitures atelier', icon: 'pi pi-fw pi-wrench', routerLink: ['/pages/fournitures-atelier'] }
+                ]
+            },
+            {
+                label: 'Partenaires',
+                items: [{ label: 'Clients & Fournisseurs', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }]
             },
             {
                 label: 'Employeurs',
@@ -69,35 +60,8 @@ export class AppMenu implements OnInit {
                 ]
             },
             {
-                label: 'Client',
-                items: [{ label: 'List Client', icon: 'pi pi-fw pi-home', routerLink: ['/pages/client'] }]
-            },
-            {
-                label: 'Service',
-                items: [
-                    { label: 'Inventory Interface', icon: 'pi pi-fw pi-home', routerLink: ['/pages/order-service-list'] },
-                    { label: 'Shop Interface', icon: 'pi pi-fw pi-shopping-cart', routerLink: ['/order-service'] },
-                    { label: 'Article Returns', icon: 'pi pi-fw pi-undo', routerLink: ['/pages/article-return'] }
-                ]
-            },
-            {
-                label: 'Stock atelier',
-                items: [
-                    { label: 'Articles spéciaux', icon: 'pi pi-fw pi-key', routerLink: ['/pages/articles-speciaux'] },
-                    { label: 'Fournitures atelier', icon: 'pi pi-fw pi-wrench', routerLink: ['/pages/fournitures-atelier'] }
-                ]
-            },
-            {
-                label: 'Tâches',
-                items: [{ label: 'Tableau des tâches', icon: 'pi pi-fw pi-check-square', routerLink: ['/pages/work-task'] }]
-            },
-            {
                 label: 'Paramètres',
-                items: [
-                    { label: 'Utilisateurs & accès', icon: 'pi pi-fw pi-users', routerLink: ['/pages/users'] },
-                    { label: 'Catégories & sous-catégories', icon: 'pi pi-fw pi-images', routerLink: ['/pages/category'] },
-                    { label: 'Emplacements', icon: 'pi pi-fw pi-map-marker', routerLink: ['/pages/emplacements'] }
-                ]
+                items: [{ label: 'Catégories & Emplacements', icon: 'pi pi-fw pi-images', routerLink: ['/pages/categories-emplacements'] }]
             }
         ];
     }

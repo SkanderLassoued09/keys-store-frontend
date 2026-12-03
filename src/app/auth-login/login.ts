@@ -19,7 +19,8 @@ export class LoginPage {
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
 
-    // Shop counter login (/shop/login): everyone goes straight to the shop.
+    // Shop counter login (/shop/login): only changes the page's look; where the
+    // user lands is decided by the account's role.
     readonly shop = !!this.route.snapshot.data['shop'];
     loading = false;
     error = '';
@@ -40,11 +41,12 @@ export class LoginPage {
 
         this.auth.login(username!, password!).subscribe({
             next: (res) => {
-                // Employees always land in the Shop; owners follow the intended
-                // redirect (or the admin home). Prevents an employee bouncing off
-                // an admin URL they can't reach.
+                // Each account has exactly one interface: shop accounts go to the
+                // POS, admin accounts to the admin shell (following a redirect only
+                // if it stays inside the admin interface).
                 const redirect = this.route.snapshot.queryParamMap.get('redirect');
-                const target = this.shop || res.user.role === 'employee' ? '/order-service' : redirect && !redirect.startsWith('/login') ? redirect : '/';
+                const adminRedirect = redirect && redirect.startsWith('/') && !/^\/(login|shop|order-service)/.test(redirect) ? redirect : '/';
+                const target = res.user.role === 'admin' ? adminRedirect : '/order-service';
                 this.router.navigateByUrl(target);
             },
             error: (err: HttpErrorResponse) => {

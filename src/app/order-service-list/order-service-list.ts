@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -58,6 +59,7 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
     styleUrl: './order-service-list.scss'
 })
 export class OrderList {
+    private readonly deleteConfirm = inject(ConfirmationService);
     private readonly destroyRef = inject(DestroyRef);
 
     // Dialog state
@@ -265,11 +267,7 @@ export class OrderList {
 
     // Delete order
     deleteOrder(order: any) {
-        this.store.dispatch(
-            OrderActions.deleteOrder({
-                id: order._id
-            })
-        );
+        confirmDelete(this.deleteConfirm, () => this.store.dispatch(OrderActions.deleteOrder({ id: order._id })), 'cette commande');
     }
 
     // Hide dialog

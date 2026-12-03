@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { confirmDelete } from '@/core/confirm-delete';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -29,6 +30,7 @@ import * as ProviderSelectors from '../store/provider-store/provider.selectors';
     styleUrl: './provider.scss'
 })
 export class Provider {
+    private readonly deleteConfirm = inject(ConfirmationService);
     // BL / BC / invoice tracking dialog (the only provider feature besides contact info).
     documentsVisible = false;
     documentsOwner: { id: string; name: string } | null = null;
@@ -126,11 +128,7 @@ export class Provider {
 
     // Delete provider
     deleteProvider(provider: any) {
-        this.store.dispatch(
-            ProviderActions.deleteProvider({
-                id: provider._id
-            })
-        );
+        confirmDelete(this.deleteConfirm, () => this.store.dispatch(ProviderActions.deleteProvider({ id: provider._id })), 'ce fournisseur');
     }
 
     // Hide dialog

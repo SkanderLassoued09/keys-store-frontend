@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { confirmDelete } from '@/core/confirm-delete';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -50,6 +51,7 @@ import { DatePickerModule } from 'primeng/datepicker';
     styleUrl: './employee.scss'
 })
 export class Employee {
+    private readonly deleteConfirm = inject(ConfirmationService);
     // Dialog state
     employeeDialog: boolean = false;
     submitted: boolean = false;
@@ -140,11 +142,7 @@ export class Employee {
 
     // Delete employee
     deleteEmployee(employee: any) {
-        this.store.dispatch(
-            EmployeeActions.deleteEmployee({
-                id: employee._id
-            })
-        );
+        confirmDelete(this.deleteConfirm, () => this.store.dispatch(EmployeeActions.deleteEmployee({ id: employee._id })), 'cet employé');
     }
 
     // Hide dialog

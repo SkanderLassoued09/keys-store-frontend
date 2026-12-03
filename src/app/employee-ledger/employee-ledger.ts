@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -194,15 +195,7 @@ export class EmployeeLedgerPage implements OnInit {
 
     remove(entry: any): void {
         if (!entry._id) return;
-        this.confirmationService.confirm({
-            message: 'Supprimer ce mouvement ?',
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Oui',
-            rejectLabel: 'Non',
-            acceptButtonStyleClass: 'p-button-danger',
-            accept: () => this.store.dispatch(LedgerActions.deleteLedger({ id: entry._id }))
-        });
+        confirmDelete(this.confirmationService, () => this.store.dispatch(LedgerActions.deleteLedger({ id: entry._id })), 'ce mouvement');
     }
 
     typeLabel(type: string): string {

@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { confirmDelete } from '@/core/confirm-delete';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
@@ -14,8 +16,10 @@ import { errorText, InventoryItemsApi, InventoryOption, OptionType } from './inv
 @Component({
     selector: 'app-options-manager',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TagModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TagModule, ConfirmDialogModule],
+    providers: [ConfirmationService],
     template: `
+        <p-confirmDialog [style]="{ width: '420px' }" />
         <form *ngIf="isAdmin" class="flex gap-2 mb-3" (ngSubmit)="add()">
             <input pInputText [(ngModel)]="newName" name="newName" [placeholder]="hint" class="flex-1" aria-label="Nouveau nom" />
             <p-button type="submit" label="Ajouter" icon="pi pi-plus" [disabled]="!newName.trim()" />
@@ -57,6 +61,7 @@ import { errorText, InventoryItemsApi, InventoryOption, OptionType } from './inv
 export class OptionsManager implements OnChanges {
     private readonly api = inject(InventoryItemsApi);
     private readonly toast = inject(MessageService);
+    private readonly confirmation = inject(ConfirmationService);
     readonly isAdmin = inject(RoleService).isAdmin();
 
     @Input({ required: true }) type!: OptionType;
@@ -107,7 +112,7 @@ export class OptionsManager implements OnChanges {
     }
 
     remove(o: InventoryOption): void {
-        this.api.deleteOption(o._id).subscribe({ next: () => this.load(), error: (e) => this.fail(e) });
+        confirmDelete(this.confirmation, () => this.api.deleteOption(o._id).subscribe({ next: () => this.load(), error: (e) => this.fail(e) }), `« ${o.name} »`);
     }
 
     private fail(e: any): void {

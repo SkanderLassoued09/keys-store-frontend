@@ -1,3 +1,4 @@
+import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -132,12 +133,7 @@ export class ShopSuppliesPage implements OnInit {
     }
 
     remove(item: ShopSupply): void {
-        this.confirm.confirm({
-            message: `Supprimer « ${item.name} » (${this.statusLabel(item.status)}) ?`,
-            header: 'Confirmation',
-            icon: 'pi pi-exclamation-triangle',
-            accept: () => this.api.deleteSupply(item._id).subscribe({ next: () => this.done('Fourniture supprimée'), error: (e) => this.fail(e) })
-        });
+        confirmDelete(this.confirm, () => this.api.deleteSupply(item._id).subscribe({ next: () => this.done('Fourniture supprimée'), error: (e) => this.fail(e) }), `« ${item.name} »`);
     }
 
     adjust(item: ShopSupply, delta: number): void {

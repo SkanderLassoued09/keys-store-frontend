@@ -4,20 +4,15 @@ import { Crud } from './crud/crud';
 import { Empty } from './empty/empty';
 import { Article } from '@/article/article';
 import { Employee } from '@/employee/employee';
-import { Provider } from '@/provider/provider';
-import { Client } from '@/client/client';
+import { PartnersPage } from '@/partners/partners-page';
 import { OrderList } from '@/order-service-list/order-service-list';
-import { ArticleReturn } from '@/article-return/article-return';
-import { CategoryPage } from '@/category/category';
+import { CategoriesEmplacementsPage } from '@/settings-pages/categories-emplacements-page';
 import { EmployeeLedgerPage } from '@/employee-ledger/employee-ledger';
-import { WorkTaskPage } from '@/work-task/work-task';
 import { EmployeeDashboard } from '@/employee-dashboard/employee-dashboard';
 import { BusinessDashboard } from '@/business-dashboard/business-dashboard';
-import { UsersPage } from '@/users/users';
 import { adminGuard } from '@/guards/admin.guard';
 import { ArticleSpecialesPage } from '@/inventory-items/article-speciales';
 import { ShopSuppliesPage } from '@/inventory-items/shop-supplies';
-import { EmplacementsPage } from '@/inventory-items/emplacements-page';
 import { InventoryOverviewPage } from '@/inventory-overview/inventory-overview';
 
 export default [
@@ -26,22 +21,25 @@ export default [
     { path: 'empty', component: Empty },
     { path: 'article', component: Article },
     { path: 'employee', component: Employee },
-    { path: 'provider', component: Provider },
-    { path: 'client', component: Client },
+    { path: 'partenaires', component: PartnersPage },
+    { path: 'provider', redirectTo: 'partenaires' },
+    { path: 'client', redirectTo: 'partenaires' },
     { path: 'order-service-list', component: OrderList, canActivate: [adminGuard] },
-    { path: 'article-return', component: ArticleReturn },
-    { path: 'category', component: CategoryPage },
-    { path: 'sub-category', redirectTo: 'category' },
+    // Returns, users and the task board now open as modals from the admin header.
+    { path: 'article-return', redirectTo: 'order-service-list' },
+    { path: 'categories-emplacements', component: CategoriesEmplacementsPage, canActivate: [adminGuard] },
+    { path: 'category', redirectTo: 'categories-emplacements' },
+    { path: 'sub-category', redirectTo: 'categories-emplacements' },
     { path: 'employee-dashboard', component: EmployeeDashboard, canActivate: [adminGuard] },
     { path: 'business-dashboard', component: BusinessDashboard, canActivate: [adminGuard], title: 'Statistique Hanout' },
-    { path: 'users', component: UsersPage, canActivate: [adminGuard] },
+    { path: 'users', redirectTo: 'business-dashboard' },
     { path: 'articles-speciaux', component: ArticleSpecialesPage, canActivate: [adminGuard] },
     { path: 'articles-uniques', redirectTo: 'articles-speciaux' },
     { path: 'fournitures-atelier', component: ShopSuppliesPage, canActivate: [adminGuard] },
-    { path: 'emplacements', component: EmplacementsPage, canActivate: [adminGuard] },
+    { path: 'emplacements', redirectTo: 'categories-emplacements' },
     { path: 'inventory-overview', component: InventoryOverviewPage, canActivate: [adminGuard], title: 'Inventaire & Magasin' },
     { path: 'employee-ledger', component: EmployeeLedgerPage },
-    { path: 'work-task', component: WorkTaskPage },
+    { path: 'work-task', redirectTo: 'business-dashboard' },
     { path: 'empty', component: Empty },
     { path: '**', redirectTo: '/notfound' }
 ] as Routes;
