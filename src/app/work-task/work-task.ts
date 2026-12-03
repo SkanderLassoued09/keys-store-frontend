@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { ConfirmationService } from 'primeng/api';
@@ -21,7 +22,7 @@ import * as TaskSelectors from '../store/work-task-store/work-task.selectors';
 @Component({
     selector: 'app-work-task',
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, ToastModule, ConfirmDialogModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, ToastModule, ConfirmDialogModule, CdkDropListGroup, CdkDropList, CdkDrag],
     providers: [ConfirmationService],
     templateUrl: './work-task.html',
     styleUrl: './work-task.scss'
@@ -66,19 +67,12 @@ export class WorkTaskPage implements OnInit {
         return this.allTasks.filter((t) => t.status === status);
     }
 
-    // Move a card one column left/right through the status order.
-    moveTask(task: WorkTask, direction: -1 | 1): void {
-        const order = this.columns.map((c) => c.status);
-        const idx = order.indexOf(task.status);
-        const next = order[idx + direction];
-        if (!next || !task._id) return;
-        this.store.dispatch(TaskActions.updateTask({ id: task._id, payload: { status: next } }));
-    }
-
-    canMove(task: WorkTask, direction: -1 | 1): boolean {
-        const order = this.columns.map((c) => c.status);
-        const idx = order.indexOf(task.status);
-        return !!order[idx + direction];
+    // Drag & drop between columns: dropping in another column changes the status.
+    onDrop(event: CdkDragDrop<WorkTaskStatus>): void {
+        const task = event.item.data as WorkTask;
+        const status = event.container.data;
+        if (!task?._id || task.status === status) return;
+        this.store.dispatch(TaskActions.updateTask({ id: task._id, payload: { status } }));
     }
 
     save(): void {

@@ -32,7 +32,8 @@
 }
 
 .kanban-col-body {
-    max-height: 65vh;
+    max-height: 75vh;
+    min-height: 60px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -108,3 +109,9 @@
 .col-IN_PROGRESS { background: #fefce8; border-top-color: #eab308; .kanban-col-header { color: #a16207; } }
 .col-DONE { background: #f0fdf4; border-top-color: #22c55e; .kanban-col-header { color: #15803d; } }
 .col-CANCELLED { background: #fef2f2; border-top-color: #ef4444; .kanban-col-header { color: #b91c1c; } }
+
+/* Drag & drop */
+.kanban-card { cursor: grab; }
+.cdk-drag-preview { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); border-radius: 10px; }
+.cdk-drag-placeholder { opacity: 0.35; }
+.cdk-drag-animating, .cdk-drop-list-dragging .kanban-card:not(.cdk-drag-placeholder) { transition: transform 200ms ease; }
