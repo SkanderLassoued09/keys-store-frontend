@@ -158,7 +158,7 @@ export class SignaturePad implements AfterViewInit, OnDestroy {
     standalone: true,
     imports: [CommonModule, ButtonModule],
     template: `
-        <input #file type="file" accept="image/*" capture="environment" hidden (change)="onFile($event)" />
+        <input #file type="file" accept="image/*" hidden (change)="onFile($event)" />
         <button type="button" class="pick" [class.has]="!!value" (click)="file.click()">
             <img *ngIf="value" [src]="value" alt="" />
             <span *ngIf="!value" class="pick-empty">
