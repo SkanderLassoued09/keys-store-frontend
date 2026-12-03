@@ -3,7 +3,6 @@ import { Documentation } from './documentation/documentation';
 import { Crud } from './crud/crud';
 import { Empty } from './empty/empty';
 import { Article } from '@/article/article';
-import { Employee } from '@/employee/employee';
 import { PartnersPage } from '@/partners/partners-page';
 import { OrderList } from '@/order-service-list/order-service-list';
 import { CategoriesEmplacementsPage } from '@/settings-pages/categories-emplacements-page';
@@ -20,7 +19,7 @@ export default [
     { path: 'crud', component: Crud },
     { path: 'empty', component: Empty },
     { path: 'article', component: Article },
-    { path: 'employee', component: Employee },
+    { path: 'employee', redirectTo: 'employee-dashboard' },
     { path: 'partenaires', component: PartnersPage },
     { path: 'provider', redirectTo: 'partenaires' },
     { path: 'client', redirectTo: 'partenaires' },

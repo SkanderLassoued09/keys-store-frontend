@@ -5,6 +5,7 @@
     </div>
 
     <div class="dash-header-actions">
+        <p-button label="Liste des employés" icon="pi pi-users" severity="secondary" outlined (onClick)="employeeList.scrollIntoView({ behavior: 'smooth' })" />
         <p-button label="Mouvement Employé" icon="pi pi-book" severity="help" outlined (onClick)="openEmployeeLedger()" />
         <p-button label="Nouvelle Tâche" icon="pi pi-check-square" severity="info" outlined (onClick)="openNewTask()" />
     </div>
@@ -159,3 +160,9 @@
         <p>Aucune donnée employé pour cette période.</p>
     </div>
 </div>
+
+<!-- ===== Employee list (formerly its own page) ===== -->
+<section #employeeList class="card mt-6">
+    <h3 class="mt-0 mb-4">Liste des employés</h3>
+    <app-employee />
+</section>

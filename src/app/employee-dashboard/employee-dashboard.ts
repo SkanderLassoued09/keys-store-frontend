@@ -7,12 +7,13 @@ import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TagModule } from 'primeng/tag';
 import * as DashboardActions from '../store/employee-dashboard-store/employee-dashboard.actions';
+import { Employee } from '../employee/employee';
 import * as DashboardSelectors from '../store/employee-dashboard-store/employee-dashboard.selectors';
 
 @Component({
     selector: 'app-employee-dashboard',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, DatePickerModule, TagModule],
+    imports: [CommonModule, FormsModule, ButtonModule, DatePickerModule, TagModule, Employee],
     templateUrl: './employee-dashboard.html',
     styleUrl: './employee-dashboard.scss'
 })

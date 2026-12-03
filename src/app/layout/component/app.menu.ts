@@ -27,7 +27,11 @@ export class AppMenu implements OnInit {
         this.model = [
             {
                 label: 'Analytique',
-                items: [{ label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] }]
+                items: [
+                    { label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] },
+                    { label: 'Tableau de bord', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/pages/employee-dashboard'] },
+                    { label: 'Registre employé', icon: 'pi pi-fw pi-book', routerLink: ['/pages/employee-ledger'] }
+                ]
             },
             {
                 label: 'Article',
@@ -50,14 +54,6 @@ export class AppMenu implements OnInit {
             {
                 label: 'Partenaires',
                 items: [{ label: 'Clients & Fournisseurs', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }]
-            },
-            {
-                label: 'Employeurs',
-                items: [
-                    { label: 'Tableau de bord', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/pages/employee-dashboard'] },
-                    { label: 'List Employés', icon: 'pi pi-fw pi-home', routerLink: ['/pages/employee'] },
-                    { label: 'Registre employé', icon: 'pi pi-fw pi-book', routerLink: ['/pages/employee-ledger'] }
-                ]
             },
             {
                 label: 'Paramètres',
