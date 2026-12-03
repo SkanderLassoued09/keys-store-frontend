@@ -38,11 +38,15 @@ export class ArticleReturn implements OnInit {
 
     dialogVisible = false;
 
-    readonly returnTypeOptions = [
-        { label: 'Repaired', value: 'REPAIRED' },
-        { label: 'Replaced', value: 'REPLACED' },
-        { label: 'Refunded', value: 'REFUNDED' }
+    readonly returnTypeOptions: { label: string; value: ArticleReturnType; icon: string }[] = [
+        { label: 'Réparé', value: 'REPAIRED', icon: 'pi-wrench' },
+        { label: 'Remplacé', value: 'REPLACED', icon: 'pi-sync' },
+        { label: 'Remboursé', value: 'REFUNDED', icon: 'pi-money-bill' }
     ];
+
+    typeLabel(type: ArticleReturnType): string {
+        return this.returnTypeOptions.find((o) => o.value === type)?.label ?? type;
+    }
 
     returnForm = new FormGroup({
         originalWorkOrder: new FormControl<string | null>(null),
@@ -161,10 +165,10 @@ export class ArticleReturn implements OnInit {
         return `${employee.firstName ?? ''} ${employee.lastName ?? ''}`.trim() || employee.name || '-';
     }
 
-    severity(type: ArticleReturnType): 'success' | 'info' | 'warn' {
+    severity(type: ArticleReturnType): 'success' | 'warn' | 'danger' {
         if (type === 'REPAIRED') return 'success';
-        if (type === 'REPLACED') return 'info';
-        return 'warn';
+        if (type === 'REPLACED') return 'warn';
+        return 'danger';
     }
 
     private resetForm(): void {

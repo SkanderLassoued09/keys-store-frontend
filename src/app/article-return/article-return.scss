@@ -42,3 +42,37 @@
 textarea {
     resize: vertical;
 }
+
+/* Statut: three colour-coded cards side by side */
+.status-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+}
+.status-card {
+    --c: #64748b;
+    --tint: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.9rem 0.5rem;
+    border: 2px solid color-mix(in srgb, var(--c) 35%, #fff);
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--c);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+
+    .pi { font-size: 1.5rem; }
+
+    &.active {
+        border: 3px solid var(--c);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
+    }
+}
+.st-REPAIRED { --c: #16a34a; --tint: #f0fdf4; }
+.st-REPLACED { --c: #eab308; --tint: #fefce8; }
+.st-REFUNDED { --c: #dc2626; --tint: #fef2f2; }

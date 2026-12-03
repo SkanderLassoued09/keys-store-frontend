@@ -3,95 +3,92 @@
 <div class="return-page">
     <div class="page-toolbar">
         <div>
-            <h2>Article Returns</h2>
-            <span>Track returned articles, resolution, employee, and dates.</span>
+            <h2>Tableau des retours</h2>
+            <span>Articles retournés, résolution, employé et date.</span>
         </div>
-        <p-button label="New Return" icon="pi pi-plus" (onClick)="openDialog()" />
+        <p-button label="Créer un retour" icon="pi pi-plus" size="large" (onClick)="openDialog()" />
     </div>
 
-    <p-table [value]="(returns$ | async) || []" [loading]="(loading$ | async) || false" [rows]="10" [paginator]="true" [rowHover]="true" dataKey="_id" [tableStyle]="{ 'min-width': '72rem' }">
+    <p-table [value]="(returns$ | async) || []" [loading]="(loading$ | async) || false" [rows]="10" [paginator]="true" [rowHover]="true" dataKey="_id" [tableStyle]="{ 'min-width': '48rem' }">
         <ng-template pTemplate="header">
             <tr>
                 <th>Date</th>
-                <th>Original Article</th>
-                <th>Customer</th>
-                <th>Handled By</th>
-                <th>Resolution</th>
-                <th>Replacement</th>
-                <th>Refund</th>
-                <th>Financial Impact</th>
-                <th>Notes</th>
+                <th>Article retour</th>
+                <th>Employé</th>
+                <th>Statut</th>
+                <th>Note</th>
             </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
             <tr>
                 <td>{{ row.returnDate | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>{{ displayArticle(row.originalArticle) }}</td>
-                <td>{{ row.customerName || row.originalWorkOrder?.customerName || '-' }}</td>
                 <td>{{ displayEmployee(row.employee) }}</td>
                 <td>
-                    <p-tag [value]="row.returnType" [severity]="severity(row.returnType)" />
+                    <p-tag [value]="typeLabel(row.returnType)" [severity]="severity(row.returnType)" />
                     <small *ngIf="row.returnType === 'REPAIRED' && row.repairAction" class="block mt-1">{{ row.repairAction }}</small>
-                </td>
-                <td>{{ row.returnType === 'REPLACED' ? displayArticle(row.replacementArticle) : '-' }}</td>
-                <td>{{ row.returnType === 'REFUNDED' ? (row.refundedAmount | number: '1.3-3') + ' TND' : '-' }}</td>
-                <td>
-                    <span [class.text-red-600]="(row.revenueImpact || 0) < 0">{{ (row.revenueImpact || 0) | number: '1.3-3' }} TND</span>
+                    <small *ngIf="row.returnType === 'REPLACED'" class="block mt-1">→ {{ row.replacementQuantity || 1 }} × {{ displayArticle(row.replacementArticle) }}</small>
+                    <small *ngIf="row.returnType === 'REFUNDED'" class="block mt-1">{{ row.refundedAmount | number: '1.3-3' }} DT remboursés</small>
                 </td>
                 <td>{{ row.notes || '-' }}</td>
             </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
             <tr>
-                <td colspan="9" class="text-center">No article returns recorded.</td>
+                <td colspan="5" class="text-center">Aucun retour enregistré.</td>
             </tr>
         </ng-template>
     </p-table>
 </div>
 
-<p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '640px' }" header="Record Article Return">
+<p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '640px' }" header="Créer un retour">
     <form [formGroup]="returnForm" class="return-form" (ngSubmit)="saveReturn()">
         <div class="form-field">
-            <label>Original Article <span class="required">*</span></label>
-            <p-select formControlName="originalArticle" [options]="(articleOptions$ | async) || []" optionLabel="label" optionValue="_id" placeholder="Select article" [filter]="true" appendTo="body" class="w-full" />
-            <small *ngIf="returnForm.get('originalArticle')?.invalid && returnForm.get('originalArticle')?.touched" class="error">Original article is required.</small>
+            <label>Article retour <span class="required">*</span></label>
+            <p-select formControlName="originalArticle" [options]="(articleOptions$ | async) || []" optionLabel="label" optionValue="_id" placeholder="Choisir l'article" [filter]="true" appendTo="body" class="w-full" />
+            <small *ngIf="returnForm.get('originalArticle')?.invalid && returnForm.get('originalArticle')?.touched" class="error">L'article retour est obligatoire.</small>
         </div>
 
         <div class="form-field">
-            <label>Employee Handling Return <span class="required">*</span></label>
-            <p-select formControlName="employee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Select employee" [filter]="true" appendTo="body" class="w-full" />
-            <small *ngIf="returnForm.get('employee')?.invalid && returnForm.get('employee')?.touched" class="error">Employee is required.</small>
+            <label>Employé <span class="required">*</span></label>
+            <p-select formControlName="employee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Choisir l'employé" [filter]="true" appendTo="body" class="w-full" />
+            <small *ngIf="returnForm.get('employee')?.invalid && returnForm.get('employee')?.touched" class="error">L'employé est obligatoire.</small>
         </div>
 
         <div class="form-field">
-            <label>Return Type <span class="required">*</span></label>
-            <p-select formControlName="returnType" [options]="returnTypeOptions" optionLabel="label" optionValue="value" appendTo="body" class="w-full" />
+            <label>Statut <span class="required">*</span></label>
+            <div class="status-cards">
+                <button type="button" *ngFor="let opt of returnTypeOptions" class="status-card" [ngClass]="'st-' + opt.value" [class.active]="returnForm.get('returnType')?.value === opt.value" (click)="returnForm.get('returnType')?.setValue(opt.value)">
+                    <i class="pi" [ngClass]="opt.icon"></i>
+                    <span>{{ opt.label }}</span>
+                </button>
+            </div>
         </div>
 
         <ng-container *ngIf="returnForm.get('returnType')?.value === 'REPLACED'">
             <div class="form-field">
-                <label>Replacement Article <span class="required">*</span></label>
-                <p-select formControlName="replacementArticle" [options]="(articleOptions$ | async) || []" optionLabel="label" optionValue="_id" placeholder="Select replacement" [filter]="true" appendTo="body" class="w-full" />
+                <label>Article de remplacement <span class="required">*</span></label>
+                <p-select formControlName="replacementArticle" [options]="(articleOptions$ | async) || []" optionLabel="label" optionValue="_id" placeholder="Choisir le remplacement" [filter]="true" appendTo="body" class="w-full" />
             </div>
             <div class="form-field">
-                <label>Replacement Quantity <span class="required">*</span></label>
+                <label>Quantité remplacée <span class="required">*</span></label>
                 <p-inputNumber formControlName="replacementQuantity" [min]="1" [showButtons]="true" />
             </div>
         </ng-container>
 
         <div class="form-field" *ngIf="returnForm.get('returnType')?.value === 'REFUNDED'">
-            <label>Refunded Amount <span class="required">*</span></label>
+            <label>Montant remboursé <span class="required">*</span></label>
             <p-inputNumber formControlName="refundedAmount" mode="currency" currency="TND" locale="fr-TN" [min]="0" />
         </div>
 
         <div class="form-field">
             <label>Notes</label>
-            <textarea pInputTextarea formControlName="notes" rows="3" placeholder="Why it was returned and any details"></textarea>
+            <textarea pInputTextarea formControlName="notes" rows="3" placeholder="Raison du retour, détails…"></textarea>
         </div>
     </form>
 
     <ng-template pTemplate="footer">
-        <p-button label="Cancel" icon="pi pi-times" severity="secondary" outlined (onClick)="closeDialog()" />
-        <p-button label="Save Return" icon="pi pi-check" (onClick)="saveReturn()" [disabled]="returnForm.invalid || (loading$ | async) || false" [loading]="(loading$ | async) || false" />
+        <p-button label="Annuler" icon="pi pi-times" severity="secondary" outlined (onClick)="closeDialog()" />
+        <p-button label="Enregistrer" icon="pi pi-check" (onClick)="saveReturn()" [disabled]="returnForm.invalid || (loading$ | async) || false" [loading]="(loading$ | async) || false" />
     </ng-template>
 </p-dialog>
