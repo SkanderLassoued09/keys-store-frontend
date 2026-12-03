@@ -75,7 +75,6 @@ interface TransferPack {
         InputTextModule,
         TextareaModule,
         CommonModule,
-        FileUpload,
         FormsModule,
         InputTextModule,
         FormsModule,
@@ -357,6 +356,27 @@ export class Article {
         this.applyPricesToSubCategory = false;
         this.submitted = false;
         this.articleDialog = true;
+    }
+
+    // ===== Favoris (star column): toggled instantly, saved to the backend =====
+    private favOverride = new Map<string, boolean>();
+
+    isFavorite(item: any): boolean {
+        return this.favOverride.get(item?._id) ?? !!item?.featured;
+    }
+
+    toggleFavorite(item: any): void {
+        const id = item?._id;
+        if (!id) return;
+        const next = !this.isFavorite(item);
+        this.favOverride.set(id, next);
+        this.articleApi.updateArticle(id, { featured: next }).subscribe({
+            next: () => this.store.dispatch(ArticleAction.loadArticle()),
+            error: (err) => {
+                this.favOverride.set(id, !next);
+                this.messages.add({ severity: 'error', summary: 'Favori non enregistré', detail: err?.error?.message || err?.message });
+            }
+        });
     }
 
     // Save article (handles both create and update)

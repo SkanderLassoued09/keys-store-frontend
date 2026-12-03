@@ -15,8 +15,7 @@ import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import { AppUser, UserService } from '@/layout/service/user.service';
-import { EmployeeService } from '@/layout/service/employee.service';
-import { compressImage } from '@/core/compress-image';
+import { AuthService } from '@/layout/service/auth.service';
 import * as EmployeeActions from '../store/employee-store/emloyee.actions';
 import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
 
@@ -30,8 +29,8 @@ import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
 })
 export class UsersPage implements OnInit {
     private readonly userService = inject(UserService);
-    private readonly employeeService = inject(EmployeeService);
     private readonly store = inject(Store);
+    private readonly authService = inject(AuthService);
     private readonly messageService = inject(MessageService);
     private readonly confirmationService = inject(ConfirmationService);
     private readonly destroyRef = inject(DestroyRef);
@@ -113,6 +112,29 @@ export class UsersPage implements OnInit {
             });
     }
 
+    // ===== Delete a login account (backend refuses self and the last admin) =====
+    readonly currentUserId = String((this.authService.getUser() as any)?.id ?? '');
+
+    removeUser(user: AppUser): void {
+        this.confirmationService.confirm({
+            message: `Supprimer définitivement le compte "${user.username}" ? L'employé lié n'est pas supprimé.`,
+            header: 'Supprimer le compte',
+            icon: 'pi pi-exclamation-triangle',
+            acceptLabel: 'Supprimer',
+            rejectLabel: 'Annuler',
+            acceptButtonStyleClass: 'p-button-danger',
+            accept: () => {
+                this.userService.delete(user.id).subscribe({
+                    next: () => {
+                        this.messageService.add({ severity: 'success', summary: 'Supprimé', detail: `"${user.username}" supprimé.`, life: 3000 });
+                        this.load();
+                    },
+                    error: (err) => this.toastError(err, 'Suppression impossible')
+                });
+            }
+        });
+    }
+
     // ===== Activate / deactivate =====
     toggleActive(user: AppUser): void {
         const next = !user.isActive;
@@ -158,38 +180,6 @@ export class UsersPage implements OnInit {
         });
     }
 
-    // ===== Employee photos (shown on the Shop POS employee picker) =====
-    photoBusy: string | null = null;
-
-    async uploadEmployeePhoto(employeeId: string, event: Event): Promise<void> {
-        const input = event.target as HTMLInputElement;
-        const file = input.files?.[0];
-        input.value = '';
-        if (!file) return;
-        this.photoBusy = employeeId;
-        try {
-            const image = await compressImage(file, 400, 0.85);
-            this.saveEmployeePhoto(employeeId, image);
-        } catch {
-            this.photoBusy = null;
-            this.messageService.add({ severity: 'error', summary: 'Image illisible' });
-        }
-    }
-
-    saveEmployeePhoto(employeeId: string, image: string): void {
-        this.photoBusy = employeeId;
-        this.employeeService.updateEmployee(employeeId, { image }).subscribe({
-            next: () => {
-                this.photoBusy = null;
-                this.store.dispatch(EmployeeActions.loadEmployee());
-                this.messageService.add({ severity: 'success', summary: image ? 'Photo enregistrée' : 'Photo retirée', life: 2000 });
-            },
-            error: (err) => {
-                this.photoBusy = null;
-                this.toastError(err, 'Photo non enregistrée');
-            }
-        });
-    }
 
     roleLabel(role: string): string {
         return role === 'admin' ? 'Propriétaire' : role === 'registrar' ? 'ID Registration' : 'Employé';

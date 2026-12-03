@@ -3,9 +3,6 @@
         <p-button label="Nouveau" icon="pi pi-plus" class="mr-2" (onClick)="openNew()" />
     </ng-template>
 
-    <ng-template #end>
-        <p-fileUpload mode="basic" accept="image/*" [maxFileSize]="1000000" label="Import" chooseLabel="Import" auto customUpload class="mr-2 inline-block" [chooseButtonProps]="{ severity: 'secondary' }" />
-    </ng-template>
 </p-toolbar>
 
 <p-table
@@ -31,6 +28,7 @@
     <ng-template pTemplate="header">
         <tr>
             <th style="width: 3rem"><p-tableHeaderCheckbox /></th>
+            <th style="width: 4.5rem">Photo</th>
             <th>Prénom</th>
             <th>Nom</th>
             <th>Téléphone</th>
@@ -45,6 +43,9 @@
     <ng-template pTemplate="body" let-item>
         <tr>
             <td><p-tableCheckbox [value]="item" /></td>
+            <td>
+                <span class="emp-thumb"><img *ngIf="item.image; else noThumb" [src]="item.image" alt="" /><ng-template #noThumb><i class="pi pi-user"></i></ng-template></span>
+            </td>
             <td>{{ item.firstName }}</td>
             <td>{{ item.lastName }}</td>
             <td>{{ item.phone || '-' }}</td>
@@ -62,7 +63,7 @@
     <!-- EMPTY MESSAGE -->
     <ng-template pTemplate="emptymessage">
         <tr>
-            <td colspan="6" class="text-center">Aucun employé trouvé.</td>
+            <td colspan="9" class="text-center">Aucun employé trouvé.</td>
         </tr>
     </ng-template>
 </p-table>
@@ -73,6 +74,21 @@
         <!-- Personal Information Section -->
         <div class="form-section">
             <label class="section-label">Informations personnelles</label>
+
+            <!-- Photo: shown on the Shop POS employee cards and in Statistique Employé -->
+            <div class="photo-row">
+                <label class="photo-pick" [class.busy]="photoBusy">
+                    <img *ngIf="employeeForm.get('image')?.value; else noPick" [src]="employeeForm.get('image')?.value" alt="" />
+                    <ng-template #noPick><i class="pi pi-user"></i></ng-template>
+                    <span class="photo-cam"><i class="pi" [ngClass]="photoBusy ? 'pi-spin pi-spinner' : 'pi-camera'"></i></span>
+                    <input type="file" accept="image/*" hidden (change)="onPhoto($event)" />
+                </label>
+                <div class="flex flex-col gap-1">
+                    <strong>Photo de l'employé</strong>
+                    <small class="text-surface-500">Affichée dans le Shop et dans Statistique Employé.</small>
+                    <p-button *ngIf="employeeForm.get('image')?.value" label="Retirer la photo" icon="pi pi-times" severity="danger" [text]="true" size="small" (onClick)="employeeForm.get('image')?.setValue('')" />
+                </div>
+            </div>
 
             <div class="form-row">
                 <div class="form-field">

@@ -390,3 +390,16 @@
     background: var(--p-green-100);
     color: var(--p-green-800);
 }
+
+/* Favoris star */
+.fav-star { border: 0; background: transparent; cursor: pointer; padding: 0.3rem; border-radius: 50%; line-height: 1;
+    .pi { font-size: 1.25rem; color: #cbd5e1; }
+    &:hover .pi { color: #f59e0b; }
+    &.on .pi { color: #f59e0b; } }
+.text-center { text-align: center; }
+
+/* Toolbar buttons */
+:host ::ng-deep .btn-transfer.p-button { background: #2563eb; border-color: #2563eb; color: #fff; }
+:host ::ng-deep .btn-transfer.p-button:hover { background: #1d4ed8; border-color: #1d4ed8; }
+:host ::ng-deep .btn-history.p-button { background: #334155; border-color: #334155; color: #fff; }
+:host ::ng-deep .btn-history.p-button:hover { background: #1e293b; border-color: #1e293b; }

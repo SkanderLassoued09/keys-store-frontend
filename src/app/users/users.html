@@ -12,22 +12,6 @@
     </ng-template>
 </p-toolbar>
 
-<div class="emp-photos mb-6">
-    <div class="font-semibold mb-1">Photos des employés <span class="text-surface-500 text-sm font-normal">— affichées dans le Shop au choix de l’employé</span></div>
-    <div class="emp-photo-grid">
-        <div class="emp-photo" *ngFor="let e of (employees$ | async) || []">
-            <label class="emp-avatar" [class.busy]="photoBusy === e.id" [pTooltip]="'Changer la photo'">
-                <img *ngIf="e.image; else noPhoto" [src]="e.image" alt="" />
-                <ng-template #noPhoto><i class="pi pi-user"></i></ng-template>
-                <span class="emp-cam"><i class="pi" [ngClass]="photoBusy === e.id ? 'pi-spin pi-spinner' : 'pi-camera'"></i></span>
-                <input type="file" accept="image/*" hidden (change)="uploadEmployeePhoto(e.id, $event)" />
-            </label>
-            <span class="emp-name">{{ e.name }}</span>
-            <button *ngIf="e.image" type="button" class="emp-del" (click)="saveEmployeePhoto(e.id, '')">Retirer</button>
-        </div>
-    </div>
-</div>
-
 <p-table [value]="users" [loading]="loading" [rows]="10" [paginator]="users.length > 10" [rowHover]="true" dataKey="id" [tableStyle]="{ 'min-width': '52rem' }">
     <ng-template pTemplate="header">
         <tr>
@@ -49,6 +33,7 @@
             <td>
                 <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary" (click)="openReset(u)" pTooltip="Réinitialiser le mot de passe" />
                 <p-button [icon]="u.isActive ? 'pi pi-ban' : 'pi pi-check'" [text]="true" [rounded]="true" [severity]="u.isActive ? 'danger' : 'success'" (click)="toggleActive(u)" [pTooltip]="u.isActive ? 'Désactiver' : 'Réactiver'" />
+                <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (click)="removeUser(u)" [disabled]="u.id === currentUserId" [pTooltip]="u.id === currentUserId ? 'Votre propre compte' : 'Supprimer'" />
             </td>
         </tr>
     </ng-template>

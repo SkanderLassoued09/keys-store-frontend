@@ -30,4 +30,8 @@ export class UserService {
     update(id: string, payload: Partial<{ isActive: boolean; role: string; displayName: string; employee: string | null; newPassword: string }>): Observable<AppUser> {
         return this.http.patch<AppUser>(`${this.baseUrl}/${id}`, payload);
     }
+
+    delete(id: string): Observable<{ message: string }> {
+        return this.http.delete<{ message: string }>(`${this.baseUrl}/${id}`);
+    }
 }

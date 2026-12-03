@@ -6,7 +6,7 @@ import { MessageService, ConfirmationService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Dialog } from 'primeng/dialog';
-import { FileUpload } from 'primeng/fileupload';
+import { compressImage } from '@/core/compress-image';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
@@ -35,7 +35,6 @@ import { DatePickerModule } from 'primeng/datepicker';
         InputTextModule,
         TextareaModule,
         CommonModule,
-        FileUpload,
         FormsModule,
         InputTextModule,
         FormsModule,
@@ -65,8 +64,24 @@ export class Employee {
         phone: new FormControl(''),
         hireDate: new FormControl<Date | null>(null),
         salary: new FormControl<number | null>(null),
-        isActive: new FormControl(true)
+        isActive: new FormControl(true),
+        image: new FormControl('')
     });
+
+    photoBusy = false;
+
+    async onPhoto(e: Event): Promise<void> {
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        this.photoBusy = true;
+        try {
+            this.employeeForm.get('image')?.setValue(await compressImage(file, 400, 0.85));
+        } finally {
+            this.photoBusy = false;
+        }
+    }
 
     // NGRX Observables
     employee$: Observable<any[]>;
@@ -87,7 +102,7 @@ export class Employee {
     openNew() {
         this.isEditMode = false;
         this.currentEmployeeId = null;
-        this.employeeForm.reset({ isActive: true });
+        this.employeeForm.reset({ isActive: true, image: '' });
         this.submitted = false;
         this.employeeDialog = true;
     }
@@ -103,7 +118,8 @@ export class Employee {
             phone: employee.phone,
             hireDate: employee.hireDate ? new Date(employee.hireDate) : null,
             salary: employee.salary,
-            isActive: employee.isActive ?? true
+            isActive: employee.isActive ?? true,
+            image: employee.image || ''
         });
 
         this.submitted = false;
@@ -151,7 +167,7 @@ export class Employee {
         this.submitted = false;
         this.isEditMode = false;
         this.currentEmployeeId = null;
-        this.employeeForm.reset({ isActive: true });
+        this.employeeForm.reset({ isActive: true, image: '' });
     }
 
     // Get dialog title dynamically

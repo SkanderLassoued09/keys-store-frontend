@@ -19,7 +19,7 @@ export const appRoutes: Routes = [
         canActivateChild: [shellChildGuard],
         children: [
             // Home = the real BI dashboard (the Sakai demo stats page was removed).
-            { path: '', pathMatch: 'full', redirectTo: 'pages/business-dashboard' },
+            { path: '', pathMatch: 'full', redirectTo: 'pages/statistique-hanout' },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
