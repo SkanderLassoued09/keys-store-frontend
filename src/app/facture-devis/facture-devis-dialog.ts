@@ -56,7 +56,7 @@ interface ClientOption {
                             <td><p-tag [value]="d.type === 'FACTURE' ? 'Facture' : 'Devis'" [severity]="d.type === 'FACTURE' ? 'success' : 'info'" /></td>
                             <td>{{ d.number }}</td>
                             <td>{{ d.date | date: 'dd/MM/yyyy' }}</td>
-                            <td>{{ d.clientName || 'Client Comptoir' }}</td>
+                            <td>{{ d.clientName || '' }}</td>
                             <td class="text-right">{{ d.amount | number: '1.3-3' }} DT</td>
                             <td><p-button icon="pi pi-print" [text]="true" [rounded]="true" title="Réimprimer" (onClick)="reprint(d)" /></td>
                         </tr>
@@ -144,7 +144,7 @@ interface ClientOption {
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="font-semibold">Client / Raison sociale</label>
-                        <p-autocomplete [(ngModel)]="clientName" [suggestions]="clientSuggestions" (completeMethod)="searchClients($event.query)" (ngModelChange)="onClientChange($event)" optionLabel="name" placeholder="Client Comptoir" appendTo="body" styleClass="w-full" inputStyleClass="w-full" />
+                        <p-autocomplete [(ngModel)]="clientName" [suggestions]="clientSuggestions" (completeMethod)="searchClients($event.query)" (ngModelChange)="onClientChange($event)" optionLabel="name" placeholder="Optionnel" appendTo="body" styleClass="w-full" inputStyleClass="w-full" />
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="font-semibold">Matricule fiscal (MF)</label>

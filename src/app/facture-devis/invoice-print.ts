@@ -205,7 +205,7 @@ table.items tbody tr:nth-child(even) td { background: #F8FAFC; }
 </div>
 <div class="client">
   <div class="lbl">Client</div>
-  <div class="cname">${esc(c.clientName?.trim() || 'Client Comptoir')}</div>
+  <div class="cname">${esc(c.clientName?.trim() || '') || '&nbsp;'}</div>
   ${c.clientMf?.trim() ? `<div><b>MF :</b> ${esc(c.clientMf.trim())}</div>` : ''}
 </div>
 <table class="items"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
