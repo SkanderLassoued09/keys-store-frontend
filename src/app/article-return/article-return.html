@@ -1,12 +1,12 @@
 <p-toast />
 
-<div class="return-page">
+<div class="return-page" *ngIf="mode !== 'form'">
     <div class="page-toolbar">
         <div>
             <h2>Tableau des retours</h2>
             <span>Articles retournés, résolution, employé et date.</span>
         </div>
-        <p-button label="Créer un retour" icon="pi pi-plus" size="large" (onClick)="openDialog()" />
+        <p-button *ngIf="mode === 'full'" label="Créer un retour" icon="pi pi-plus" size="large" (onClick)="openDialog()" />
     </div>
 
     <p-table [value]="(returns$ | async) || []" [loading]="(loading$ | async) || false" [rows]="10" [paginator]="true" [rowHover]="true" dataKey="_id" [tableStyle]="{ 'min-width': '48rem' }">
@@ -41,7 +41,8 @@
     </p-table>
 </div>
 
-<p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '640px' }" header="Créer un retour">
+<!-- Shared form body: inside the dialog (full mode) or inline (form mode) -->
+<ng-template #returnFormTpl>
     <form [formGroup]="returnForm" class="return-form" (ngSubmit)="saveReturn()">
         <div class="form-field">
             <label>Article retour <span class="required">*</span></label>
@@ -86,9 +87,18 @@
             <textarea pInputTextarea formControlName="notes" rows="3" placeholder="Raison du retour, détails…"></textarea>
         </div>
     </form>
-
-    <ng-template pTemplate="footer">
+</ng-template>
+<ng-template #returnActionsTpl>
         <p-button label="Annuler" icon="pi pi-times" severity="secondary" outlined (onClick)="closeDialog()" />
         <p-button label="Enregistrer" icon="pi pi-check" (onClick)="saveReturn()" [disabled]="returnForm.invalid || (loading$ | async) || false" [loading]="(loading$ | async) || false" />
-    </ng-template>
+</ng-template>
+
+<p-dialog *ngIf="mode === 'full'" [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '640px' }" header="Créer un retour">
+    <ng-container *ngTemplateOutlet="returnFormTpl"></ng-container>
+    <ng-template pTemplate="footer"><ng-container *ngTemplateOutlet="returnActionsTpl"></ng-container></ng-template>
 </p-dialog>
+
+<div *ngIf="mode === 'form'" class="return-inline">
+    <ng-container *ngTemplateOutlet="returnFormTpl"></ng-container>
+    <div class="flex justify-end gap-2 mt-4"><ng-container *ngTemplateOutlet="returnActionsTpl"></ng-container></div>
+</div>

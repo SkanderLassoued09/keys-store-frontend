@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, Input, Output, EventEmitter } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Actions, ofType } from '@ngrx/effects';
@@ -37,6 +37,11 @@ export class ArticleReturn implements OnInit {
     private readonly actions$ = inject(Actions);
 
     dialogVisible = false;
+
+    /** full: table + "Créer un retour" dialog · table: table only · form: creation form only (for a host modal). */
+    @Input() mode: 'full' | 'table' | 'form' = 'full';
+    /** Form mode: emitted after a save or on Annuler so the host can close its modal. */
+    @Output() done = new EventEmitter<void>();
 
     readonly returnTypeOptions: { label: string; value: ArticleReturnType; icon: string }[] = [
         { label: 'Réparé', value: 'REPAIRED', icon: 'pi-wrench' },
@@ -105,6 +110,7 @@ export class ArticleReturn implements OnInit {
         this.actions$.pipe(ofType(ArticleReturnActions.createArticleReturnSuccess), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.dialogVisible = false;
             this.resetForm();
+            this.done.emit();
         });
 
         this.returnForm.get('returnType')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => this.applyTypeValidators(type));
@@ -118,6 +124,7 @@ export class ArticleReturn implements OnInit {
 
     closeDialog(): void {
         this.dialogVisible = false;
+        this.done.emit();
     }
 
     onOriginalSaleChange(id: string | null, options: any[] | null): void {

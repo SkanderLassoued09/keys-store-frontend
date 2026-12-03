@@ -8,7 +8,8 @@
     <div class="header-actions flex flex-wrap items-center gap-2 sm:gap-3">
         <p-button label="Facture / Devis" icon="pi pi-file-pdf" severity="danger" (onClick)="factureDevisVisible = true" />
         <p-button label="Tableau des tâches" icon="pi pi-check-square" severity="info" [outlined]="true" (onClick)="taskBoardVisible = true" />
-        <p-button label="Retours" icon="pi pi-undo" severity="warn" (onClick)="returnsVisible = true" />
+        <p-button label="Créer un retour" icon="pi pi-undo" severity="warn" (onClick)="returnFormVisible = true" />
+        <p-button label="Tableau des retours" icon="pi pi-list" severity="warn" [outlined]="true" (onClick)="returnsVisible = true" />
         <p-button label="Déconnexion" icon="pi pi-sign-out" severity="secondary" [text]="true" (onClick)="logout()" />
     </div>
 </div>
@@ -339,9 +340,16 @@
     </ng-template>
 </p-dialog>
 
-<!-- ================= RETURNS (modal: New Return + tracking table) ================= -->
-<p-dialog [(visible)]="returnsVisible" [modal]="true" [closable]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1400px' }" header="Retours d'articles">
-    <app-article-return />
+<!-- ================= RETURNS: two independent modals ================= -->
+<p-dialog [(visible)]="returnFormVisible" [modal]="true" [closable]="true" [style]="{ width: '640px', maxWidth: '96vw' }" header="Créer un retour">
+    @if (returnFormVisible) {
+        <app-article-return mode="form" (done)="returnFormVisible = false" />
+    }
+</p-dialog>
+<p-dialog [(visible)]="returnsVisible" [modal]="true" [closable]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1100px' }" header="Tableau des retours">
+    @if (returnsVisible) {
+        <app-article-return mode="table" />
+    }
 </p-dialog>
 
 <!-- ================= TASK BOARD (modal, stays inside the shop) ================= -->

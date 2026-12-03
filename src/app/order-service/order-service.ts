@@ -120,6 +120,7 @@ export class OrderService implements OnInit {
 
     // Returns and task board open as modals inside the shop (no navigation).
     returnsVisible = false;
+    returnFormVisible = false;
     taskBoardVisible = false;
 
     // Money to collect for the pending basket: articles at selling price × qty, services at their price.

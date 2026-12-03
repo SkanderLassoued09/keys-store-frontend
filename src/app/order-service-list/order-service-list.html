@@ -191,9 +191,9 @@
 <p-confirmDialog [style]="{ width: '450px' }" />
 
 <!-- Tool modals: contents are created only while open -->
-<p-dialog header="Retours d'articles" [visible]="tool === 'returns'" (visibleChange)="!$event && (tool = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1400px' }">
+<p-dialog header="Tableau des retours" [visible]="tool === 'returns'" (visibleChange)="!$event && (tool = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1400px' }">
     @if (tool === 'returns') {
-        <app-article-return />
+        <app-article-return mode="table" />
     }
 </p-dialog>
 <p-dialog header="Utilisateurs & Accès" [visible]="tool === 'users'" (visibleChange)="!$event && (tool = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1200px' }">
