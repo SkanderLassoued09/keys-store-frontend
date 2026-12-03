@@ -66,7 +66,7 @@
                         </ng-template>
                         <ng-template pTemplate="body" let-sub>
                             <tr>
-                                <td>{{ sub.name }}</td>
+                                <td><img *ngIf="sub.image" [src]="sub.image" alt="" class="category-thumb mr-2" style="vertical-align: middle; width: 32px; height: 32px" />{{ sub.name }}</td>
                                 <td>
                                     <p-tag [value]="sub.active === false ? 'Inactif' : 'Actif'" [severity]="sub.active === false ? 'secondary' : 'success'" />
                                 </td>
@@ -149,6 +149,18 @@
             <label>Nom <span class="text-red-500">*</span></label>
             <input pInputText formControlName="name" placeholder="Ex: Clé plate" />
             <small class="text-red-500" *ngIf="subCategoryForm.get('name')?.invalid && subCategoryForm.get('name')?.touched">Le nom est obligatoire.</small>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <label>Image (cartes articles du Shop)</label>
+            <div class="flex items-center gap-3">
+                <img [src]="subCategoryForm.value.image || fallbackImage" (error)="onImgError($event)" alt="aperçu" class="category-thumb" />
+                <label class="upload-btn">
+                    <i class="pi pi-upload"></i> Téléverser
+                    <input type="file" accept="image/*" (change)="onSubImageSelected($event)" hidden />
+                </label>
+                <p-button *ngIf="subCategoryForm.value.image" label="Retirer" icon="pi pi-times" severity="secondary" [text]="true" size="small" (onClick)="subCategoryForm.patchValue({ image: '' })" />
+            </div>
         </div>
 
         <div class="flex items-center gap-2">

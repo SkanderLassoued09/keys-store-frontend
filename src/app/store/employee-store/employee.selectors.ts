@@ -15,6 +15,7 @@ export const selectEmployeeById = (id: string) => createSelector(selectAllEmploy
 export const selectEmployeeDropdown = createSelector(selectAllEmployees, (employees) =>
     employees.map((employee) => ({
         id: employee._id,
-        name: `${employee.firstName} ${employee.lastName}`
+        name: `${employee.firstName} ${employee.lastName}`,
+        image: (employee as any).image || ''
     }))
 );

@@ -82,14 +82,19 @@
                     <small>{{ group.articles.length }}</small>
                 </div>
                 <div class="article-grid">
-                    <div class="article-card" *ngFor="let article of group.articles">
+                    <button type="button" class="article-card" *ngFor="let article of group.articles" (click)="addArticle(article)" [disabled]="(article.shopQuantity ?? 0) <= 0" [title]="articleLabel(article)">
                         <i *ngIf="article.featured" class="pi pi-star-fill article-fav"></i>
-                        <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.reference }}" class="article-card-img" />
-                        <strong class="article-card-name">{{ article.reference || '—' }}</strong>
-                        <small class="article-card-ref" [title]="'Marque'">{{ marqueOf(article) || '—' }}</small>
-                        <span class="article-card-stock" [class.green]="(article.shopQuantity ?? 0) >= 20" [class.red]="(article.shopQuantity ?? 0) < 20"> Stock: {{ article.shopQuantity ?? 0 }} </span>
-                        <button class="btn-add" (click)="addArticle(article)" [disabled]="(article.shopQuantity ?? 0) <= 0">Ajouter</button>
-                    </div>
+                        <div class="article-card-img">
+                            <img *ngIf="subCategoryImage(article) as img; else noSubImg" [src]="img" alt="" />
+                            <ng-template #noSubImg><i class="pi pi-key"></i></ng-template>
+                        </div>
+                        <strong class="article-card-marque">{{ marqueOf(article) || '—' }}</strong>
+                        <span class="article-card-reference">{{ article.reference || '—' }}</span>
+                        <div class="article-card-foot">
+                            <span class="article-card-price">{{ (article.sellingPrice ?? 0) | number: '1.3-3' }} DT</span>
+                            <span class="article-card-stock" [class.green]="(article.shopQuantity ?? 0) >= 20" [class.red]="(article.shopQuantity ?? 0) < 20">Atelier : {{ article.shopQuantity ?? 0 }}</span>
+                        </div>
+                    </button>
                 </div>
             </ng-container>
 
@@ -167,35 +172,32 @@
     </div>
 
     <!-- ================= ARTICLE DIALOG ================= -->
-    <p-dialog [(visible)]="visible" [modal]="true" [closable]="true" [style]="{ width: '480px' }" header="Sélection Article" styleClass="article-dialog">
-        <!-- Selected Article Info -->
-        <div class="dialog-section">
-            <label class="dialog-label">Article sélectionné</label>
-            <div class="article-info">
-                <strong>{{ articleSelectedForModal?.reference }}</strong>
-                <small *ngIf="marqueOf(articleSelectedForModal)">Marque : {{ marqueOf(articleSelectedForModal) }}</small>
-                <small *ngIf="subCategoryName(articleSelectedForModal)">{{ subCategoryName(articleSelectedForModal) }}</small>
+    <!-- Top: verify the article · Middle: tap the employee · Bottom: Qté + Valider -->
+    <p-dialog [(visible)]="visible" [modal]="true" [closable]="true" [style]="{ width: '640px', maxWidth: '96vw' }" header="Sélection Article" styleClass="article-dialog" (onHide)="closeModal()">
+        <div class="pick-head" *ngIf="articleSelectedForModal as art">
+            <div class="pick-head-img">
+                <img *ngIf="subCategoryImage(art) as img; else noHeadImg" [src]="img" alt="" />
+                <ng-template #noHeadImg><i class="pi pi-key"></i></ng-template>
+            </div>
+            <div class="pick-head-text">
+                <strong class="pick-marque">{{ marqueOf(art) || '—' }}</strong>
+                <span class="pick-reference">{{ art.reference }}</span>
+                <small>{{ subCategoryName(art) }}<span *ngIf="subCategoryName(art)"> · </span>{{ (art.sellingPrice ?? 0) | number: '1.3-3' }} DT · Atelier : {{ art.shopQuantity ?? 0 }}</small>
             </div>
         </div>
 
         <form [formGroup]="selectedArticleForm" (ngSubmit)="confirmModal()">
-            <!-- Quantity -->
             <div class="dialog-section">
-                <label class="dialog-label"> Quantité utilisée <span class="required">*</span> </label>
-
-                <p-inputNumber formControlName="quantity" [min]="1" [max]="articleSelectedForModal?.shopQuantity || 0" [showButtons]="true" buttonLayout="horizontal" spinnerMode="horizontal" inputStyleClass="quantity-input"> </p-inputNumber>
-
-                <small class="hint"> Stock magasin disponible : {{ articleSelectedForModal?.shopQuantity }} </small>
-                <small *ngIf="selectedArticleForm.get('quantity')?.hasError('max') && selectedArticleForm.get('quantity')?.touched" style="color: #ef4444"> Quantité dépasse le stock disponible </small>
-            </div>
-
-            <!-- Employee -->
-            <div class="dialog-section">
-                <label class="dialog-label"> Employé assigné <span class="required">*</span> </label>
-
-                <p-select formControlName="employee" [options]="(employee$ | async) || employeeList || []" optionLabel="name" optionValue="id" placeholder="Sélectionner un employé" [filter]="true" class="w-full" appendTo="body"> </p-select>
-
-                <!-- ✅ Show validation error if employee not selected -->
+                <label class="dialog-label">Employé <span class="required">*</span></label>
+                <div class="emp-grid">
+                    <button type="button" *ngFor="let emp of (employee$ | async) || employeeList || []" class="emp-card" [class.active]="selectedArticleForm.get('employee')?.value === emp.id" (click)="pickEmployee(emp.id)">
+                        <span class="emp-card-photo">
+                            <img *ngIf="emp.image; else noEmpImg" [src]="emp.image" alt="" />
+                            <ng-template #noEmpImg><i class="pi pi-user"></i></ng-template>
+                        </span>
+                        <span class="emp-card-name">{{ emp.name }}</span>
+                    </button>
+                </div>
                 <small *ngIf="selectedArticleForm.get('employee')?.invalid && selectedArticleForm.get('employee')?.touched" style="color: #ef4444"> L'employé est obligatoire </small>
             </div>
 
@@ -204,13 +206,22 @@
                 <input pInputText formControlName="customerName" placeholder="Nom du client" class="w-full" />
                 <small *ngIf="selectedArticleForm.get('customerName')?.invalid && selectedArticleForm.get('customerName')?.touched" style="color: #ef4444"> Le nom du client est obligatoire </small>
             </div>
+
+            <div class="dialog-section">
+                <label class="dialog-label">Qté <span class="required">*</span></label>
+                <div class="qty-row">
+                    <button type="button" class="qty-btn" (click)="stepQuantity(-1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) <= 1"><i class="pi pi-minus"></i></button>
+                    <p-inputNumber formControlName="quantity" [min]="1" [max]="articleSelectedForModal?.shopQuantity || 0" inputStyleClass="qty-input" />
+                    <button type="button" class="qty-btn" (click)="stepQuantity(1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) >= (articleSelectedForModal?.shopQuantity || 0)"><i class="pi pi-plus"></i></button>
+                </div>
+                <small *ngIf="selectedArticleForm.get('quantity')?.hasError('max')" style="color: #ef4444"> Quantité dépasse le stock disponible ({{ articleSelectedForModal?.shopQuantity }}) </small>
+            </div>
         </form>
 
-        <!-- Footer -->
         <ng-template pTemplate="footer">
             <div class="dialog-footer">
-                <p-button label="Annuler" icon="pi pi-times" severity="secondary" outlined (onClick)="closeModal()"> </p-button>
-                <p-button label="Confirmer" icon="pi pi-check" severity="success" (onClick)="confirmModal()" [disabled]="selectedArticleForm.invalid"> </p-button>
+                <p-button label="Annuler" icon="pi pi-times" severity="secondary" outlined size="large" (onClick)="closeModal()" />
+                <p-button label="Ajouter" icon="pi pi-check" severity="success" size="large" (onClick)="confirmModal()" [disabled]="selectedArticleForm.invalid" />
             </div>
         </ng-template>
     </p-dialog>

@@ -15,6 +15,8 @@ import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import { AppUser, UserService } from '@/layout/service/user.service';
+import { EmployeeService } from '@/layout/service/employee.service';
+import { compressImage } from '@/core/compress-image';
 import * as EmployeeActions from '../store/employee-store/emloyee.actions';
 import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
 
@@ -28,6 +30,7 @@ import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
 })
 export class UsersPage implements OnInit {
     private readonly userService = inject(UserService);
+    private readonly employeeService = inject(EmployeeService);
     private readonly store = inject(Store);
     private readonly messageService = inject(MessageService);
     private readonly confirmationService = inject(ConfirmationService);
@@ -151,6 +154,39 @@ export class UsersPage implements OnInit {
             error: (err) => {
                 this.saving = false;
                 this.toastError(err, 'Réinitialisation échouée');
+            }
+        });
+    }
+
+    // ===== Employee photos (shown on the Shop POS employee picker) =====
+    photoBusy: string | null = null;
+
+    async uploadEmployeePhoto(employeeId: string, event: Event): Promise<void> {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        this.photoBusy = employeeId;
+        try {
+            const image = await compressImage(file, 400, 0.85);
+            this.saveEmployeePhoto(employeeId, image);
+        } catch {
+            this.photoBusy = null;
+            this.messageService.add({ severity: 'error', summary: 'Image illisible' });
+        }
+    }
+
+    saveEmployeePhoto(employeeId: string, image: string): void {
+        this.photoBusy = employeeId;
+        this.employeeService.updateEmployee(employeeId, { image }).subscribe({
+            next: () => {
+                this.photoBusy = null;
+                this.store.dispatch(EmployeeActions.loadEmployee());
+                this.messageService.add({ severity: 'success', summary: image ? 'Photo enregistrée' : 'Photo retirée', life: 2000 });
+            },
+            error: (err) => {
+                this.photoBusy = null;
+                this.toastError(err, 'Photo non enregistrée');
             }
         });
     }

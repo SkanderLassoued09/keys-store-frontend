@@ -1,3 +1,4 @@
+import { compressImage } from '@/core/compress-image';
 import { confirmDelete } from '@/core/confirm-delete';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
@@ -66,7 +67,8 @@ export class CategoryPage implements OnInit {
 
     subCategoryForm = new FormGroup({
         name: new FormControl('', Validators.required),
-        active: new FormControl(true)
+        active: new FormControl(true),
+        image: new FormControl('')
     });
 
     ngOnInit(): void {
@@ -104,7 +106,7 @@ export class CategoryPage implements OnInit {
         this.subCurrentId = null;
         this.subParentCategoryId = category._id ?? null;
         this.subParentCategoryName = category.name;
-        this.subCategoryForm.reset({ name: '', active: true });
+        this.subCategoryForm.reset({ name: '', active: true, image: '' });
         this.subDialogVisible = true;
     }
 
@@ -113,7 +115,7 @@ export class CategoryPage implements OnInit {
         this.subCurrentId = subCategory._id ?? null;
         this.subParentCategoryId = this.refId(subCategory.category) ?? category._id ?? null;
         this.subParentCategoryName = category.name;
-        this.subCategoryForm.reset({ name: subCategory.name, active: subCategory.active ?? true });
+        this.subCategoryForm.reset({ name: subCategory.name, active: subCategory.active ?? true, image: subCategory.image ?? '' });
         this.subDialogVisible = true;
     }
 
@@ -131,7 +133,8 @@ export class CategoryPage implements OnInit {
         const payload = {
             name: this.subCategoryForm.value.name ?? '',
             category: this.subParentCategoryId,
-            active: this.subCategoryForm.value.active ?? true
+            active: this.subCategoryForm.value.active ?? true,
+            image: this.subCategoryForm.value.image ?? ''
         };
 
         if (this.subIsEditMode && this.subCurrentId) {
@@ -139,6 +142,15 @@ export class CategoryPage implements OnInit {
         } else {
             this.store.dispatch(SubCategoryActions.createSubCategory({ payload }));
         }
+    }
+
+    // Sub-category photo: compressed to ~600px JPEG so article lists stay light.
+    async onSubImageSelected(event: Event): Promise<void> {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        this.subCategoryForm.patchValue({ image: await compressImage(file, 600, 0.8) });
     }
 
     removeSubCategory(subCategory: SubCategory): void {

@@ -459,6 +459,27 @@ export class OrderService implements OnInit {
         return id ? (this.allSubCategories.find((s) => s._id === id)?.name ?? '') : '';
     }
 
+    /** Sub-category photo of an article ('' → the card shows a neutral icon). */
+    subCategoryImage(article: any): string {
+        const id = this.refId(article?.subCategory);
+        return id ? (this.allSubCategories.find((s) => s._id === id)?.image ?? '') : '';
+    }
+
+    // Article modal: one-tap employee cards and big −/+ quantity buttons.
+    pickEmployee(id: string): void {
+        const ctrl = this.selectedArticleForm.get('employee');
+        ctrl?.setValue(id);
+        ctrl?.markAsTouched();
+    }
+
+    stepQuantity(delta: number): void {
+        const ctrl = this.selectedArticleForm.get('quantity');
+        const max = Number(this.articleSelectedForModal?.shopQuantity ?? 0);
+        const next = Math.min(Math.max(1, Number(ctrl?.value || 1) + delta), Math.max(1, max));
+        ctrl?.setValue(next);
+        ctrl?.markAsTouched();
+    }
+
     get subCategoriesForSelected(): any[] {
         if (!this.selectedCategoryId) return [];
         return this.allSubCategories.filter((s) => s.active !== false && this.refId(s.category) === this.selectedCategoryId);

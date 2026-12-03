@@ -627,23 +627,27 @@ tr.row-highlighted {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.45rem 0.6rem;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    min-height: 60px;
+    padding: 0.6rem 0.75rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
     background: #fff;
     cursor: pointer;
     text-align: left;
-    font-size: 0.85rem;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #1f2937;
 
     img {
-        width: 28px;
-        height: 28px;
+        width: 44px;
+        height: 44px;
         object-fit: cover;
-        border-radius: 6px;
+        border-radius: 8px;
     }
 
     i {
-        width: 28px;
+        width: 44px;
+        font-size: 1.3rem;
         text-align: center;
         color: #6b7280;
     }
@@ -651,7 +655,8 @@ tr.row-highlighted {
     &.active {
         border-color: #6366f1;
         background: #eef2ff;
-        font-weight: 600;
+        font-weight: 800;
+        box-shadow: 0 0 0 2px #c7d2fe;
     }
 
     &:hover {
@@ -715,7 +720,7 @@ tr.row-highlighted {
 /* ===== Article image cards ===== */
 .article-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 0.75rem;
 }
 
@@ -723,42 +728,92 @@ tr.row-highlighted {
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.75rem;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.6rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
     background: #fff;
+    cursor: pointer;
+    text-align: center;
+    font: inherit;
+    color: #111827;
+    transition: border-color 0.12s, box-shadow 0.12s;
+
+    &:hover:not(:disabled) {
+        border-color: #6366f1;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 
     .article-fav {
         position: absolute;
         top: 0.5rem;
         right: 0.5rem;
         color: #f59e0b;
+        z-index: 1;
     }
 
     .article-card-img {
-        width: 64px;
-        height: 64px;
-        object-fit: cover;
+        height: 96px;
         border-radius: 8px;
         background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-bottom: 0.2rem;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        i {
+            font-size: 2rem;
+            color: #cbd5e1;
+        }
     }
 
-    .article-card-name {
+    .article-card-marque {
+        font-weight: 700;
         font-size: 0.85rem;
-        text-align: center;
-        line-height: 1.1;
+        color: #374151;
+        line-height: 1.15;
     }
 
-    .article-card-ref {
-        color: #9ca3af;
-        font-size: 0.72rem;
+    .article-card-reference {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.1;
+        word-break: break-word;
+    }
+
+    .article-card-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 0.3rem;
+        flex-wrap: wrap;
+    }
+
+    .article-card-price {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #4338ca;
+        font-variant-numeric: tabular-nums;
     }
 
     .article-card-stock {
-        font-size: 0.72rem;
-        padding: 0.1rem 0.5rem;
+        font-size: 0.7rem;
+        padding: 0.1rem 0.45rem;
         border-radius: 999px;
         background: #f3f4f6;
 
@@ -772,24 +827,123 @@ tr.row-highlighted {
             color: #991b1b;
         }
     }
+}
 
-    .btn-add {
-        margin-top: 0.25rem;
-        width: 100%;
-        padding: 0.35rem;
-        border: none;
-        border-radius: 6px;
-        background: #6366f1;
-        color: #fff;
-        cursor: pointer;
-        font-size: 0.8rem;
+/* ===== Article modal: verify → employee → Qté ===== */
+.pick-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 1rem;
+}
 
-        &:disabled {
-            background: #c7d2fe;
-            cursor: not-allowed;
-        }
+.pick-head-img {
+    width: 92px;
+    height: 92px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: contain; }
+    i { font-size: 2.2rem; color: #cbd5e1; }
+}
+
+.pick-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+
+    .pick-marque { font-size: 1.05rem; font-weight: 700; color: #374151; }
+    .pick-reference { font-size: 1.9rem; font-weight: 800; color: #0f172a; line-height: 1.05; }
+    small { color: #6b7280; }
+}
+
+.emp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 0.6rem;
+}
+
+.emp-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.3rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+
+    &:hover { border-color: #a5b4fc; }
+
+    &.active {
+        border-color: #22c55e;
+        background: #f0fdf4;
+        box-shadow: 0 0 0 3px #bbf7d0;
     }
 }
+
+.emp-card-photo {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+    i { font-size: 1.6rem; color: #94a3b8; }
+}
+
+.emp-card-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.qty-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+
+    :host ::ng-deep .qty-input {
+        width: 100%;
+        height: 56px;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    p-inputnumber { flex: 1; }
+}
+
+.qty-btn {
+    width: 64px;
+    height: 56px;
+    border: 0;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 1.2rem;
+    cursor: pointer;
+
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
 
 // One section per article family (UL, VAC…).
 .family-header {

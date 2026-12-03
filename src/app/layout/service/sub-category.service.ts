@@ -9,6 +9,8 @@ export interface SubCategory {
     // Either a populated category object (list/findOne) or a raw id string.
     category: any;
     active?: boolean;
+    /** Photo shown on the POS article cards of this sub-category. */
+    image?: string;
     createdAt?: string;
     updatedAt?: string;
 }
