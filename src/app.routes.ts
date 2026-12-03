@@ -5,7 +5,7 @@ import { Landing } from './app/pages/landing/landing';
 import { Notfound } from './app/pages/notfound/notfound';
 import { OrderService } from '@/order-service/order-service';
 import { LoginPage } from '@/auth-login/login';
-import { authGuard, shopGuard } from '@/guards/auth.guard';
+import { authGuard, registrarGuard, shopGuard } from '@/guards/auth.guard';
 import { shellChildGuard } from '@/guards/shell-child.guard';
 
 export const appRoutes: Routes = [
@@ -31,6 +31,9 @@ export const appRoutes: Routes = [
     { path: 'shop/login', component: LoginPage, data: { shop: true } },
     { path: 'shop', pathMatch: 'full', redirectTo: 'order-service' },
     { path: 'order-service', component: OrderService, canActivate: [shopGuard] },
+    // ID Registration tablet ('registrar' role only), fully separate interface.
+    { path: 'registration/login', component: LoginPage, data: { registration: true } },
+    { path: 'registration', canActivate: [registrarGuard], loadComponent: () => import('./app/registration/registration-page').then((m) => m.RegistrationPage) },
     { path: 'notfound', component: Notfound },
     { path: 'auth', loadChildren: () => import('./app/pages/auth/auth.routes') },
     { path: '**', redirectTo: '/notfound' }

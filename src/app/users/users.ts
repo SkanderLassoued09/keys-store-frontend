@@ -45,14 +45,15 @@ export class UsersPage implements OnInit {
 
     readonly roleOptions = [
         { label: 'Employé', value: 'employee' },
-        { label: 'Propriétaire', value: 'admin' }
+        { label: 'Propriétaire', value: 'admin' },
+        { label: 'ID Registration', value: 'registrar' }
     ];
 
     createForm = new FormGroup({
         username: new FormControl('', [Validators.required, Validators.minLength(3)]),
         password: new FormControl('', [Validators.required, Validators.minLength(4)]),
         displayName: new FormControl(''),
-        role: new FormControl<'admin' | 'employee'>('employee', Validators.required),
+        role: new FormControl<'admin' | 'employee' | 'registrar'>('employee', Validators.required),
         employee: new FormControl<string | null>(null)
     });
 
@@ -155,7 +156,7 @@ export class UsersPage implements OnInit {
     }
 
     roleLabel(role: string): string {
-        return role === 'admin' ? 'Propriétaire' : 'Employé';
+        return role === 'admin' ? 'Propriétaire' : role === 'registrar' ? 'ID Registration' : 'Employé';
     }
 
     private toastError(err: any, fallback: string): void {

@@ -24,5 +24,5 @@ export const shellChildGuard: CanActivateChildFn = (_child, state) => {
         return router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
     }
 
-    return role.isAdmin() ? true : router.createUrlTree(['/order-service']);
+    return role.isAdmin() ? true : router.createUrlTree([role.homePath()]);
 };

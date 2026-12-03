@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { AuthService } from './auth.service';
+import { AuthService, UserRole } from './auth.service';
 
-export type UserRole = 'admin' | 'employee';
+export type { UserRole };
 
 /**
  * Thin role accessor. Role now comes from the authenticated user (JWT), so this
@@ -23,6 +23,10 @@ export class RoleService {
 
     isEmployee(): boolean {
         return this.auth.getRole() === 'employee';
+    }
+
+    isRegistrar(): boolean {
+        return this.auth.getRole() === 'registrar';
     }
 
     homePath(): string {

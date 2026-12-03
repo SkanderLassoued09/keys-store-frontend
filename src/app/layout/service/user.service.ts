@@ -6,7 +6,7 @@ import { API_CONFIG } from 'src/api.config';
 export interface AppUser {
     id: string;
     username: string;
-    role: 'admin' | 'employee';
+    role: 'admin' | 'employee' | 'registrar';
     displayName: string;
     employee: string | null;
     employeeName?: string | null;

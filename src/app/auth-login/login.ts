@@ -22,6 +22,7 @@ export class LoginPage {
     // Shop counter login (/shop/login): only changes the page's look; where the
     // user lands is decided by the account's role.
     readonly shop = !!this.route.snapshot.data['shop'];
+    readonly registration = !!this.route.snapshot.data['registration'];
     loading = false;
     error = '';
 
@@ -45,8 +46,8 @@ export class LoginPage {
                 // POS, admin accounts to the admin shell (following a redirect only
                 // if it stays inside the admin interface).
                 const redirect = this.route.snapshot.queryParamMap.get('redirect');
-                const adminRedirect = redirect && redirect.startsWith('/') && !/^\/(login|shop|order-service)/.test(redirect) ? redirect : '/';
-                const target = res.user.role === 'admin' ? adminRedirect : '/order-service';
+                const adminRedirect = redirect && redirect.startsWith('/') && !/^\/(login|shop|order-service|registration)/.test(redirect) ? redirect : '/';
+                const target = res.user.role === 'admin' ? adminRedirect : res.user.role === 'registrar' ? '/registration' : '/order-service';
                 this.router.navigateByUrl(target);
             },
             error: (err: HttpErrorResponse) => {

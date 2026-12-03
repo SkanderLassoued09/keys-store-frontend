@@ -27,7 +27,7 @@
         <tr>
             <td><i class="pi pi-user text-surface-400 mr-2"></i>{{ u.username }}</td>
             <td>{{ u.displayName || '-' }}</td>
-            <td><p-tag [value]="roleLabel(u.role)" [severity]="u.role === 'admin' ? 'warn' : 'info'" /></td>
+            <td><p-tag [value]="roleLabel(u.role)" [severity]="u.role === 'admin' ? 'warn' : u.role === 'registrar' ? 'contrast' : 'info'" /></td>
             <td>{{ u.employeeName || '-' }}</td>
             <td><p-tag [value]="u.isActive ? 'Actif' : 'Désactivé'" [severity]="u.isActive ? 'success' : 'danger'" /></td>
             <td>

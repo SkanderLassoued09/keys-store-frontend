@@ -5,7 +5,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { API_CONFIG } from 'src/api.config';
 
-export type UserRole = 'admin' | 'employee';
+export type UserRole = 'admin' | 'employee' | 'registrar';
 
 export interface AuthUser {
     id: string;
@@ -56,8 +56,9 @@ export class AuthService {
         } catch {
             /* ignore */
         }
+        const wasRegistrar = this.userSubject.value?.role === 'registrar';
         this.userSubject.next(null);
-        if (redirect) this.router.navigateByUrl('/login');
+        if (redirect) this.router.navigateByUrl(wasRegistrar ? '/registration/login' : '/login');
     }
 
     getToken(): string | null {
@@ -80,9 +81,13 @@ export class AuthService {
         return this.getUser()?.role ?? null;
     }
 
-    // Landing page per interface: employees → Shop, owners → admin shell.
+    // Landing page per interface: employees → Shop, registrars → ID
+    // Registration tablet, owners → admin shell.
     homePath(): string {
-        return this.getRole() === 'employee' ? '/order-service' : '/';
+        const role = this.getRole();
+        if (role === 'employee') return '/order-service';
+        if (role === 'registrar') return '/registration';
+        return '/';
     }
 
     private readUser(): AuthUser | null {

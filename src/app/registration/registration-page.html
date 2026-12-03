@@ -1,0 +1,286 @@
+<p-toast position="top-center" />
+
+<div class="reg-shell">
+    <header class="reg-top">
+        <div class="brand">
+            <img src="assets/logo%20shop.PNG" alt="Maison de la Clé" />
+            <div>
+                <div class="brand-title">ID Registration</div>
+                <div class="brand-sub">{{ userName }}</div>
+            </div>
+        </div>
+        <p-button label="Déconnexion" icon="pi pi-sign-out" severity="secondary" [outlined]="true" size="large" (onClick)="logout()" />
+    </header>
+
+    <nav class="reg-tabs">
+        <button [class.active]="tab === 'enreg'" (click)="setTab('enreg')"><i class="pi pi-pen-to-square"></i> Enregistrement</button>
+        <button [class.active]="tab === 'visu'" (click)="setTab('visu')"><i class="pi pi-table"></i> Visualisation des données</button>
+        <button [class.active]="tab === 'assoc'" (click)="setTab('assoc')"><i class="pi pi-users"></i> Associés</button>
+    </nav>
+
+    <!-- Shared identity column -->
+    <ng-template #identity let-id>
+        <h3>Identité client</h3>
+        <div class="seg">
+            <button [class.on]="id.idType === 'CIN'" (click)="id.idType = 'CIN'">CIN</button>
+            <button [class.on]="id.idType === 'AUTRE'" (click)="id.idType = 'AUTRE'">Autre document</button>
+        </div>
+        <label *ngIf="id.idType === 'CIN'"
+            >4 derniers chiffres du CIN
+            <input class="big cin" pInputText inputmode="numeric" maxlength="4" placeholder="1234" [ngModel]="id.cinLast4" (ngModelChange)="id.cinLast4 = digits($event, 4)" />
+        </label>
+        <label *ngIf="id.idType === 'AUTRE'"
+            >N° / Référence du document
+            <input class="big" pInputText [(ngModel)]="id.otherDocId" placeholder="Passeport, permis…" />
+        </label>
+        <label
+            >Nom complet
+            <input class="big" pInputText [(ngModel)]="id.fullName" placeholder="Nom et prénom" autocomplete="off" />
+        </label>
+    </ng-template>
+
+    <!-- ================= TAB 1 ================= -->
+    <section *ngIf="tab === 'enreg'">
+        <div class="switch-cards">
+            <button [class.active]="form === 'keys'" (click)="form = 'keys'"><i class="pi pi-car"></i><span>Clés Auto / Moto</span></button>
+            <button [class.active]="form === 'stamp'" (click)="form = 'stamp'"><i class="pi pi-verified"></i><span>Cachet (Stamp)</span></button>
+        </div>
+
+        <div *ngIf="form === 'keys'" class="cols cols-3">
+            <div class="col"><ng-container *ngTemplateOutlet="identity; context: { $implicit: keyId }" /></div>
+
+            <div class="col">
+                <h3>Carte grise (Matricule)</h3>
+                <div class="seg">
+                    <button [class.on]="plateType === 'TUNISIE'" (click)="plateType = 'TUNISIE'">Matricule Tunisien</button>
+                    <button [class.on]="plateType === 'AUTRE'" (click)="plateType = 'AUTRE'">Autre</button>
+                </div>
+                <div *ngIf="plateType === 'TUNISIE'" class="plate" dir="ltr">
+                    <input inputmode="numeric" maxlength="3" placeholder="123" [ngModel]="plateLeft" (ngModelChange)="onPlateLeft($event)" />
+                    <span class="tn">تونس</span>
+                    <input #plateRightInput inputmode="numeric" maxlength="4" placeholder="4567" [ngModel]="plateRight" (ngModelChange)="plateRight = digits($event, 4)" />
+                </div>
+                <label *ngIf="plateType === 'AUTRE'"
+                    >Matricule
+                    <input class="big" pInputText [(ngModel)]="plateOther" placeholder="Ex : RS 12345, plaque étrangère…" />
+                </label>
+            </div>
+
+            <div class="col">
+                <h3>Signature tactile</h3>
+                <app-signature-pad #keySig />
+                <p-button label="Enregistrer" icon="pi pi-check" size="large" styleClass="w-full mt-3 save-btn" [loading]="saving" [disabled]="!idValid(keyId) || !plateValid" (onClick)="saveKey()" />
+            </div>
+        </div>
+
+        <div *ngIf="form === 'stamp'" class="cols cols-4">
+            <div class="col"><ng-container *ngTemplateOutlet="identity; context: { $implicit: stampId }" /></div>
+            <div class="col">
+                <h3>Document</h3>
+                <app-image-picker label="Photo du document" [(value)]="stampDoc" />
+            </div>
+            <div class="col">
+                <h3>Image du cachet</h3>
+                <app-image-picker label="Photo du cachet" [(value)]="stampImg" />
+            </div>
+            <div class="col">
+                <h3>Signature tactile</h3>
+                <app-signature-pad #stampSig [height]="220" />
+                <p-button label="Enregistrer" icon="pi pi-check" size="large" styleClass="w-full mt-3 save-btn" [loading]="saving" [disabled]="!idValid(stampId) || !stampDoc || !stampImg" (onClick)="saveStamp()" />
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= TAB 2 ================= -->
+    <section *ngIf="tab === 'visu'">
+        <div class="visu-bar">
+            <div class="seg">
+                <button [class.on]="visu === 'keys'" (click)="setVisu('keys')">Clés Auto / Moto</button>
+                <button [class.on]="visu === 'stamps'" (click)="setVisu('stamps')">Cachets</button>
+            </div>
+            <span class="search">
+                <i class="pi pi-search"></i>
+                <input pInputText class="big" [ngModel]="search" (ngModelChange)="onSearch($event)" placeholder="Nom, chiffres CIN ou matricule…" />
+            </span>
+        </div>
+
+        <p-table *ngIf="visu === 'keys'" [value]="keys" [loading]="listLoading" [paginator]="keys.length > 15" [rows]="15" dataKey="_id" styleClass="reg-table">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Date</th>
+                    <th>Client</th>
+                    <th>Document</th>
+                    <th>Matricule</th>
+                    <th>Signature</th>
+                    <th></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+                <tr>
+                    <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="font-semibold">{{ r.fullName }}</td>
+                    <td>{{ docLabel(r) }}</td>
+                    <td><span [class.plate-chip]="r.plateType === 'TUNISIE'" dir="ltr">{{ plateLabel(r) }}</span></td>
+                    <td><img class="thumb sig" [src]="r.signature" alt="" /></td>
+                    <td><p-button label="Voir / Imprimer" icon="pi pi-eye" [outlined]="true" (onClick)="detail = { kind: 'key', rec: r }" /></td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="6" class="text-center p-6">Aucun enregistrement.</td></tr></ng-template>
+        </p-table>
+
+        <p-table *ngIf="visu === 'stamps'" [value]="stamps" [loading]="listLoading" [paginator]="stamps.length > 15" [rows]="15" dataKey="_id" styleClass="reg-table">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Date</th>
+                    <th>Client</th>
+                    <th>Document ID</th>
+                    <th>Document</th>
+                    <th>Cachet</th>
+                    <th>Signature</th>
+                    <th></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-r>
+                <tr>
+                    <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="font-semibold">{{ r.fullName }}</td>
+                    <td>{{ docLabel(r) }}</td>
+                    <td><img class="thumb" [src]="r.documentImage" alt="" /></td>
+                    <td><img class="thumb" [src]="r.stampImage" alt="" /></td>
+                    <td><img class="thumb sig" [src]="r.signature" alt="" /></td>
+                    <td><p-button label="Voir / Imprimer" icon="pi pi-eye" [outlined]="true" (onClick)="detail = { kind: 'stamp', rec: r }" /></td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center p-6">Aucun enregistrement.</td></tr></ng-template>
+        </p-table>
+    </section>
+
+    <!-- ================= TAB 3 ================= -->
+    <section *ngIf="tab === 'assoc'" class="assoc">
+        <aside class="assoc-list">
+            <p-button label="Nouvel Associé" icon="pi pi-plus" size="large" styleClass="w-full save-btn" (onClick)="openNewAssocie()" />
+            <input pInputText class="big mt-3 w-full" [(ngModel)]="associeFilter" placeholder="Rechercher…" />
+            <button *ngFor="let a of filteredAssocies" class="assoc-item" [class.active]="selected?._id === a._id" (click)="selectAssocie(a)">
+                <img [src]="a.idImage" alt="" />
+                <span>
+                    <b>{{ a.fullName }}</b><br />
+                    <small>{{ a.phone }}</small>
+                </span>
+            </button>
+            <p *ngIf="!filteredAssocies.length" class="text-center text-surface-500 mt-4">Aucun associé.</p>
+        </aside>
+
+        <div class="assoc-main" *ngIf="selected; else noAssocie">
+            <div class="profile">
+                <img class="profile-id" [src]="selected.idImage" alt="Pièce d'identité" (click)="viewer = { title: selected.fullName, images: [selected.idImage], fields: [] }" />
+                <div class="profile-info">
+                    <h2>{{ selected.fullName }}</h2>
+                    <div><i class="pi pi-phone"></i> {{ selected.phone }}</div>
+                    <div><i class="pi pi-map-marker"></i> {{ selected.shopAddress }}</div>
+                </div>
+                <div class="profile-sig">
+                    <small>Signature</small>
+                    <img [src]="selected.signature" alt="Signature" />
+                </div>
+            </div>
+
+            <div class="add-bar">
+                <h3><i class="pi pi-plus-circle"></i> Ajouter des cachets</h3>
+                <div class="add-grid">
+                    <div>
+                        <label class="lbl">Document client</label>
+                        <app-image-picker label="Photo du document" [(value)]="addDoc" />
+                    </div>
+                    <div *ngFor="let s of addStamps; let i = index; trackBy: trackIndex">
+                        <label class="lbl"
+                            >Cachet {{ i + 1 }}
+                            <button *ngIf="addStamps.length > 1" class="link-del" (click)="removeAddStamp(i)"><i class="pi pi-times"></i></button>
+                        </label>
+                        <app-image-picker label="Photo du cachet" [value]="s" (valueChange)="setAddStamp(i, $event)" />
+                    </div>
+                    <button class="add-more" (click)="addStamps.push(null)"><i class="pi pi-plus"></i> Ajouter une autre image de cachet</button>
+                </div>
+                <p-button label="Enregistrer" icon="pi pi-check" size="large" styleClass="mt-3 save-btn" [loading]="saving" [disabled]="!addValid" (onClick)="saveAssocieStamps()" />
+            </div>
+
+            <p-table [value]="associeStamps" dataKey="_id" styleClass="reg-table mt-4">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th>Date</th>
+                        <th>Document</th>
+                        <th>Cachet(s) associé(s)</th>
+                        <th></th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-s>
+                    <tr>
+                        <td>{{ s.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                        <td><img class="thumb" [src]="s.documentImage" alt="" /></td>
+                        <td>
+                            <div class="flex flex-wrap gap-2"><img *ngFor="let st of s.stampImages" class="thumb" [src]="st" alt="" /></div>
+                        </td>
+                        <td><p-button label="Voir / Imprimer" icon="pi pi-eye" [outlined]="true" (onClick)="viewAssocieStamp(s)" /></td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage"><tr><td colspan="4" class="text-center p-6">Aucun cachet enregistré pour cet associé.</td></tr></ng-template>
+            </p-table>
+        </div>
+        <ng-template #noAssocie>
+            <div class="assoc-main empty"><i class="pi pi-users"></i> Sélectionnez ou créez un associé.</div>
+        </ng-template>
+    </section>
+</div>
+
+<!-- ===== Detail (tab 2) ===== -->
+<p-dialog [visible]="!!detail" (visibleChange)="!$event && (detail = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1000px' }" header="Détail de l’enregistrement">
+    <ng-container *ngIf="detail as d">
+        <div class="detail-fields">
+            <div><small>Date</small>{{ d.rec.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+            <div><small>Client</small>{{ d.rec.fullName }}</div>
+            <div><small>Pièce</small>{{ docLabel(d.rec) }}</div>
+            <div *ngIf="d.kind === 'key'"><small>Matricule</small><span dir="ltr">{{ plateLabel($any(d.rec)) }}</span></div>
+        </div>
+        <div class="detail-imgs">
+            <figure *ngIf="d.kind === 'stamp'"><figcaption>Document</figcaption><img [src]="$any(d.rec).documentImage" alt="" /></figure>
+            <figure *ngIf="d.kind === 'stamp'"><figcaption>Cachet</figcaption><img [src]="$any(d.rec).stampImage" alt="" /></figure>
+            <figure><figcaption>Signature</figcaption><img class="sig-full" [src]="d.rec.signature" alt="" /></figure>
+        </div>
+    </ng-container>
+    <ng-template pTemplate="footer">
+        <p-button label="Imprimer" icon="pi pi-print" size="large" (onClick)="printDetail()" />
+    </ng-template>
+</p-dialog>
+
+<!-- ===== Viewer (tab 3) ===== -->
+<p-dialog [visible]="!!viewer" (visibleChange)="!$event && (viewer = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1100px' }" [header]="viewer?.title || ''">
+    <div class="detail-imgs" *ngIf="viewer">
+        <figure *ngFor="let img of viewer.images; let i = index">
+            <figcaption>{{ viewer.fields.length ? (i === 0 ? 'Document client' : 'Cachet ' + i) : 'Pièce d’identité' }}</figcaption>
+            <img [src]="img" alt="" />
+        </figure>
+    </div>
+    <ng-template pTemplate="footer">
+        <p-button *ngIf="viewer?.fields?.length" label="Imprimer" icon="pi pi-print" size="large" (onClick)="printViewer()" />
+    </ng-template>
+</p-dialog>
+
+<!-- ===== New associé ===== -->
+<p-dialog [(visible)]="newAssocieVisible" [modal]="true" [style]="{ width: '95vw', maxWidth: '1000px' }" header="Nouvel Associé">
+    <div class="cols cols-2" *ngIf="newAssocieVisible">
+        <div class="col">
+            <label>Nom complet <input class="big" pInputText [(ngModel)]="newAssocie.fullName" /></label>
+            <label>Téléphone <input class="big" pInputText inputmode="tel" [(ngModel)]="newAssocie.phone" /></label>
+            <label>Adresse du local / boutique <input class="big" pInputText [(ngModel)]="newAssocie.shopAddress" /></label>
+            <label class="lbl">Photo pièce d’identité</label>
+            <app-image-picker label="Photo de la pièce d’identité" [(value)]="newAssocie.idImage" />
+        </div>
+        <div class="col">
+            <h3>Signature tactile</h3>
+            <app-signature-pad #associeSig />
+        </div>
+    </div>
+    <ng-template pTemplate="footer">
+        <p-button label="Annuler" severity="secondary" [outlined]="true" size="large" (onClick)="newAssocieVisible = false" />
+        <p-button label="Enregistrer" icon="pi pi-check" size="large" styleClass="save-btn" [loading]="saving" [disabled]="!newAssocieValid" (onClick)="saveAssocie()" />
+    </ng-template>
+</p-dialog>

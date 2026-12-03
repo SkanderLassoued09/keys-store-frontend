@@ -20,5 +20,16 @@ export const shopGuard: CanActivateFn = () => {
     const auth = inject(AuthService);
     const router = inject(Router);
     if (!auth.isAuthenticated()) return router.createUrlTree(['/shop/login']);
-    return inject(RoleService).isEmployee() ? true : router.createUrlTree(['/']);
+    const role = inject(RoleService);
+    return role.isEmployee() ? true : router.createUrlTree([role.homePath()]);
+};
+
+// ID Registration tablet (/registration): 'registrar' accounts only. Other
+// roles go back to their own interface; logged-out users to its own login.
+export const registrarGuard: CanActivateFn = () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (!auth.isAuthenticated()) return router.createUrlTree(['/registration/login']);
+    const role = inject(RoleService);
+    return role.isRegistrar() ? true : router.createUrlTree([role.homePath()]);
 };

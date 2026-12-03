@@ -10,5 +10,5 @@ import { RoleService } from '@/layout/service/role.service';
 export const adminGuard: CanActivateFn = () => {
     const role = inject(RoleService);
     const router = inject(Router);
-    return role.isAdmin() ? true : router.createUrlTree(['/order-service']);
+    return role.isAdmin() ? true : router.createUrlTree([role.homePath()]);
 };
