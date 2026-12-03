@@ -171,11 +171,13 @@ export class BulkTransferDialog implements OnChanges {
         const items = this.cart.filter((l) => l.qty > 0);
         if (!items.length) return;
         this.saving = true;
+        // One id for the whole pack (crypto.randomUUID needs HTTPS, which the LAN setup lacks).
+        const batchId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
         // One request after another so each stock check sees the previous result.
         from(items)
             .pipe(
                 concatMap((l) =>
-                    this.transfers.create({ articleId: l.id, quantity: Math.min(l.qty, l.stock) }).pipe(
+                    this.transfers.create({ articleId: l.id, quantity: Math.min(l.qty, l.stock), batchId }).pipe(
                         map(() => null as string | null),
                         catchError((e) => of(`${l.reference} : ${e?.error?.message || 'échec'}`))
                     )

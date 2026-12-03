@@ -7,6 +7,8 @@ export interface CreateStockTransferPayload {
     articleId: string;
     quantity: number;
     employeeId?: string | null;
+    /** Shared by all lines of one bulk transfer, so history can group them. */
+    batchId?: string;
 }
 
 @Injectable({ providedIn: 'root' })

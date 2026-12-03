@@ -418,34 +418,43 @@
 </p-dialog>
 
 <!-- ===== HISTORY DIALOG ===== -->
-<p-dialog [(visible)]="historyDialog" [style]="{ width: '900px' }" header="Historique des transferts" [modal]="true" [closable]="true">
-    <p-table [value]="(transfers$ | async) || []" [rows]="10" [paginator]="true" [rowHover]="true" dataKey="_id" [tableStyle]="{ 'min-width': '50rem' }" [loading]="(transferLoading$ | async) || false">
-        <ng-template pTemplate="header">
-            <tr>
-                <th>Date</th>
-                <th>Article</th>
-                <th>Quantité</th>
-                <th>Maison (avant → après)</th>
-                <th>Magasin (avant → après)</th>
-                <th>Employé</th>
-            </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-            <tr>
-                <td>{{ row.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td>{{ formatArticleName(row.article) }}</td>
-                <td>{{ row.quantity }}</td>
-                <td>{{ row.oldStock }} → {{ row.newStock }}</td>
-                <td>{{ row.oldShop }} → {{ row.newShop }}</td>
-                <td>{{ formatEmployee(row.employee) }}</td>
-            </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-            <tr>
-                <td colspan="6" class="text-center">Aucun transfert enregistré.</td>
-            </tr>
-        </ng-template>
-    </p-table>
+<p-dialog [(visible)]="historyDialog" [style]="{ width: '95vw', maxWidth: '900px' }" header="Historique des transferts" [modal]="true" [closable]="true">
+    <div *ngIf="transferLoading$ | async" class="text-center p-4"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    <ng-container *ngIf="transferPacks$ | async as packs">
+        <div *ngIf="!packs.length" class="text-center text-surface-500 p-4">Aucun transfert enregistré.</div>
+
+        <!-- One block per pack (articles sent together); click to see its lines -->
+        <div *ngFor="let p of packs" class="transfer-pack">
+            <button type="button" class="transfer-pack-head" (click)="togglePack(p.key)">
+                <i [class]="openPacks.has(p.key) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
+                <i class="pi pi-truck text-green-600"></i>
+                <strong>{{ p.byDay ? (p.date | date: 'dd/MM/yyyy') : (p.date | date: 'dd/MM/yyyy HH:mm') }}</strong>
+                <span class="text-surface-500 text-sm" *ngIf="p.byDay">(transferts du jour)</span>
+                <span class="ml-auto text-sm"><strong>{{ p.rows.length }}</strong> article(s) · <strong>{{ p.units }}</strong> unité(s)</span>
+            </button>
+
+            <table *ngIf="openPacks.has(p.key)" class="transfer-pack-table">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th class="text-right">Quantité</th>
+                        <th>Maison (avant → après)</th>
+                        <th>Magasin (avant → après)</th>
+                        <th *ngIf="p.byDay">Heure</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let row of p.rows">
+                        <td class="font-semibold">{{ formatArticleName(row.article) }}</td>
+                        <td class="text-right">{{ row.quantity }}</td>
+                        <td>{{ row.oldStock }} → {{ row.newStock }}</td>
+                        <td>{{ row.oldShop }} → {{ row.newShop }}</td>
+                        <td *ngIf="p.byDay">{{ row.createdAt | date: 'HH:mm' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </ng-container>
 
     <ng-template #footer>
         <p-button label="Fermer" icon="pi pi-times" [text]="true" severity="secondary" (click)="closeHistoryDialog()" />

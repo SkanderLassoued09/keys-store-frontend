@@ -53,6 +53,15 @@ export interface Article {
     imcategoryage?: string;
 }
 
+interface TransferPack {
+    key: string;
+    date: string;
+    byDay: boolean;
+    rows: any[];
+    units: number;
+    employee: string;
+}
+
 @Component({
     selector: 'app-article',
     imports: [
@@ -253,6 +262,7 @@ export class Article {
         );
         this.error$ = this.store.select(ArticleSelectors.selectArticleError);
         this.transfers$ = this.store.select(TransferSelectors.selectAllTransfers);
+        this.transferPacks$ = this.transfers$.pipe(map((rows) => this.groupTransfers(rows || [])));
         this.transferLoading$ = this.store.select(TransferSelectors.selectTransferLoading);
         this.categories$ = this.store.select(CategorySelectors.selectActiveCategories);
     }
@@ -508,6 +518,33 @@ export class Article {
     openHistoryDialog() {
         this.store.dispatch(TransferActions.loadTransfers());
         this.historyDialog = true;
+    }
+
+    // History grouped by pack: lines of one bulk transfer share a batchId.
+    // Older transfers (no batchId) are grouped by the day they were made.
+    transferPacks$: Observable<TransferPack[]> | undefined;
+    openPacks = new Set<string>();
+
+    togglePack(key: string) {
+        if (this.openPacks.has(key)) this.openPacks.delete(key);
+        else this.openPacks.add(key);
+    }
+
+    private groupTransfers(rows: any[]): TransferPack[] {
+        const packs = new Map<string, TransferPack>();
+        for (const row of rows) {
+            const day = new Date(row.createdAt);
+            const key = row.batchId ? `b:${row.batchId}` : `d:${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
+            let pack = packs.get(key);
+            if (!pack) {
+                pack = { key, date: row.createdAt, byDay: !row.batchId, rows: [], units: 0, employee: this.formatEmployee(row.employee) };
+                packs.set(key, pack);
+            }
+            pack.rows.push(row);
+            pack.units += Number(row.quantity) || 0;
+        }
+        // Rows arrive newest first, so packs keep that order.
+        return [...packs.values()];
     }
 
     closeHistoryDialog() {
