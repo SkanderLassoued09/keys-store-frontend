@@ -199,6 +199,21 @@ export interface EmployeePrimes {
     totals: { grossPrime: number; netMonthlyPrime: number; paidThisMonth: number; quarterlyReserve: number };
 }
 
+// ===== Statistique Employé (GET /analytics/employee-stats?from=&to=&employeeId=)
+export interface EmployeeStat {
+    employeeId: string;
+    fullName: string;
+    image: string;
+    articlesRevenue: number;
+    articlesPrime: number;
+    servicesRevenue: number;
+    servicesPrime: number;
+    avanceSalaire: number;
+    achatMateriel: number;
+    baseSalary: number;
+    netRemaining: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
     private readonly baseUrl = `${API_CONFIG.baseUrl}/analytics`;
@@ -226,5 +241,11 @@ export class AnalyticsService {
     getEmployeePrimes(year: number, month: number): Observable<EmployeePrimes> {
         const params = new HttpParams().set('year', String(year)).set('month', String(month));
         return this.http.get<EmployeePrimes>(`${this.baseUrl}/employee-primes`, { params });
+    }
+
+    getEmployeeStats(from: string, to: string, employeeId?: string | null): Observable<{ from: string; to: string; employees: EmployeeStat[] }> {
+        let params = new HttpParams().set('from', from).set('to', to);
+        if (employeeId) params = params.set('employeeId', employeeId);
+        return this.http.get<{ from: string; to: string; employees: EmployeeStat[] }>(`${this.baseUrl}/employee-stats`, { params });
     }
 }

@@ -1,13 +1,55 @@
 <div class="dash-header">
     <div>
-        <h2 class="m-0">Tableau de bord employés</h2>
-        <span class="text-surface-500 text-sm">Performance et données financières par employé</span>
+        <h2 class="m-0">Statistique Employé</h2>
+        <span class="text-surface-500 text-sm">Ventes, primes, avances et reste à payer par employé</span>
     </div>
+</div>
 
-    <div class="dash-header-actions">
-        <p-button label="Liste des employés" icon="pi pi-users" severity="secondary" outlined (onClick)="employeeList.scrollIntoView({ behavior: 'smooth' })" />
-        <p-button label="Mouvement Employé" icon="pi pi-book" severity="help" outlined (onClick)="openEmployeeLedger()" />
-        <p-button label="Nouvelle Tâche" icon="pi pi-check-square" severity="info" outlined (onClick)="openNewTask()" />
+<!-- Filters: employee + Du → Au -->
+<div class="stat-filters">
+    <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Employé</label>
+        <p-select [options]="employeeOptions" optionLabel="name" optionValue="id" [(ngModel)]="employeeId" (ngModelChange)="load()" placeholder="Tous les employés" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-64" />
+    </div>
+    <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Date de début</label>
+        <p-datepicker [(ngModel)]="from" (ngModelChange)="load()" dateFormat="dd/mm/yy" [showIcon]="true" [readonlyInput]="true" appendTo="body" />
+    </div>
+    <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm">Date de fin</label>
+        <p-datepicker [(ngModel)]="to" (ngModelChange)="load()" dateFormat="dd/mm/yy" [showIcon]="true" [readonlyInput]="true" [minDate]="from" appendTo="body" />
+    </div>
+</div>
+
+<div *ngIf="loading" class="dash-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+<div *ngIf="error" class="primes-error"><i class="pi pi-exclamation-triangle"></i> {{ error }}</div>
+
+<div class="stat-grid" *ngIf="!loading">
+    <div class="stat-card" *ngFor="let e of stats">
+        <div class="stat-head">
+            <div class="stat-photo">
+                <img *ngIf="e.image; else noPhoto" [src]="e.image" alt="" />
+                <ng-template #noPhoto><span>{{ initials(e.fullName) }}</span></ng-template>
+            </div>
+            <strong class="stat-name">{{ e.fullName || 'Sans nom' }}</strong>
+        </div>
+        <div class="stat-rows">
+            <div><span>Ventes Articles</span><b>{{ e.articlesRevenue | number: '1.3-3' }} DT</b></div>
+            <div class="plus"><span>Prime Articles</span><b>+ {{ e.articlesPrime | number: '1.3-3' }} DT</b></div>
+            <div><span>Ventes Services</span><b>{{ e.servicesRevenue | number: '1.3-3' }} DT</b></div>
+            <div class="plus"><span>Prime Services</span><b>+ {{ e.servicesPrime | number: '1.3-3' }} DT</b></div>
+            <div class="minus"><span>Avance sur salaire</span><b>- {{ e.avanceSalaire | number: '1.3-3' }} DT</b></div>
+            <div class="minus"><span>Achat matériel</span><b>- {{ e.achatMateriel | number: '1.3-3' }} DT</b></div>
+            <div><span>Salaire de base</span><b>{{ e.baseSalary | number: '1.3-3' }} DT</b></div>
+        </div>
+        <div class="stat-net" [class.neg]="e.netRemaining < 0">
+            <span>Reste à payer</span>
+            <strong>{{ e.netRemaining | number: '1.3-3' }} DT</strong>
+        </div>
+    </div>
+    <div *ngIf="!stats.length && !error" class="dash-empty">
+        <i class="pi pi-users"></i>
+        <p>Aucun employé.</p>
     </div>
 </div>
 
@@ -86,83 +128,3 @@
     </ng-container>
 </div>
 
-<!-- Date range filter -->
-<div class="flex flex-col md:flex-row md:items-end gap-3 mb-5">
-    <div class="flex flex-col gap-1">
-        <label for="period" class="font-semibold text-sm">Période</label>
-        <p-datepicker
-            id="period"
-            [(ngModel)]="dateRange"
-            (ngModelChange)="onRangeChange($event)"
-            selectionMode="range"
-            [readonlyInput]="true"
-            dateFormat="dd/mm/yy"
-            [showIcon]="true"
-            appendTo="body"
-        />
-    </div>
-
-    <!-- Summary roll-up -->
-    <ng-container *ngIf="totals$ | async as totals">
-        <div class="summary-strip">
-            <div><span class="lbl">CA total</span><strong>{{ totals.totalRevenue | currency: 'TND' }}</strong></div>
-            <div><span class="lbl">Primes</span><strong>{{ totals.totalBonus | currency: 'TND' }}</strong></div>
-            <div><span class="lbl">Avances</span><strong>{{ totals.totalAdvances | currency: 'TND' }}</strong></div>
-            <div><span class="lbl">Ordres</span><strong>{{ totals.totalWorkOrders }}</strong></div>
-        </div>
-    </ng-container>
-</div>
-
-<!-- Loading -->
-<div *ngIf="loading$ | async" class="dash-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-
-<!-- Employee KPI cards -->
-<div class="emp-grid" *ngIf="!(loading$ | async)">
-    <div class="emp-card" *ngFor="let emp of (employees$ | async) || []">
-        <div class="emp-card-head">
-            <div class="emp-avatar">{{ initials(emp.fullName) }}</div>
-            <div class="emp-identity">
-                <strong>{{ emp.fullName || 'Sans nom' }}</strong>
-                <p-tag [value]="'Productivité ' + emp.productivityScore" [severity]="productivitySeverity(emp.productivityScore)" />
-            </div>
-        </div>
-
-        <!-- Financial KPIs -->
-        <div class="kpi-section">
-            <span class="kpi-title">Finances</span>
-            <div class="kpi-row"><span>Total gagné</span><strong>{{ emp.totalEarned | currency: 'TND' }}</strong></div>
-            <div class="kpi-row"><span>Prime / bonus</span><strong>{{ emp.bonus | currency: 'TND' }}</strong></div>
-            <div class="kpi-row"><span>Avances salaire</span><strong>{{ emp.advancesTaken | currency: 'TND' }}</strong></div>
-            <div class="kpi-row"><span>Matériel emprunté</span><strong>{{ emp.materialsBorrowedValue | currency: 'TND' }}</strong></div>
-        </div>
-
-        <!-- Operational KPIs -->
-        <div class="kpi-section">
-            <span class="kpi-title">Opérations</span>
-            <div class="kpi-grid">
-                <div class="kpi-cell"><span class="num">{{ emp.articlesSold }}</span><span class="lbl">Articles vendus</span></div>
-                <div class="kpi-cell"><span class="num">{{ emp.servicesHandled }}</span><span class="lbl">Services</span></div>
-                <div class="kpi-cell"><span class="num">{{ emp.workOrdersCount }}</span><span class="lbl">Ordres</span></div>
-                <div class="kpi-cell"><span class="num">{{ emp.returnsCount }}</span><span class="lbl">Retours</span></div>
-                <div class="kpi-cell"><span class="num">{{ emp.tasksCount }}</span><span class="lbl">Tâches</span></div>
-            </div>
-        </div>
-
-        <!-- Derived -->
-        <div class="emp-card-foot">
-            <span class="lbl">Revenu généré</span>
-            <strong class="rev">{{ emp.totalEarned | currency: 'TND' }}</strong>
-        </div>
-    </div>
-
-    <div *ngIf="!((employees$ | async)?.length)" class="dash-empty">
-        <i class="pi pi-users"></i>
-        <p>Aucune donnée employé pour cette période.</p>
-    </div>
-</div>
-
-<!-- ===== Employee list (formerly its own page) ===== -->
-<section #employeeList class="card mt-6">
-    <h3 class="mt-0 mb-4">Liste des employés</h3>
-    <app-employee />
-</section>

@@ -29,9 +29,9 @@ export class AppMenu implements OnInit {
                 label: 'Gestion',
                 items: [
                     { label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] },
-                    { label: 'Tableau de bord', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/pages/employee-dashboard'] },
+                    { label: 'Statistique Employé', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/pages/employee-dashboard'] },
                     { label: 'Registre employé', icon: 'pi pi-fw pi-book', routerLink: ['/pages/employee-ledger'] },
-                    { label: 'Clients & Fournisseurs', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }
+                    { label: 'Création de comptes', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }
                 ]
             },
             {

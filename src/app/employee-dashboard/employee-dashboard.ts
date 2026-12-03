@@ -1,29 +1,37 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { SelectModule } from 'primeng/select';
+import { AnalyticsService, EmployeeStat } from '@/layout/service/analytics.service';
+import * as EmployeeActions from '../store/employee-store/emloyee.actions';
+import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TagModule } from 'primeng/tag';
 import * as DashboardActions from '../store/employee-dashboard-store/employee-dashboard.actions';
-import { Employee } from '../employee/employee';
 import * as DashboardSelectors from '../store/employee-dashboard-store/employee-dashboard.selectors';
 
 @Component({
     selector: 'app-employee-dashboard',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, DatePickerModule, TagModule, Employee],
+    imports: [CommonModule, FormsModule, ButtonModule, DatePickerModule, SelectModule, TagModule],
     templateUrl: './employee-dashboard.html',
     styleUrl: './employee-dashboard.scss'
 })
 export class EmployeeDashboard implements OnInit {
     private readonly store = inject(Store);
-    private readonly router = inject(Router);
+    private readonly analytics = inject(AnalyticsService);
 
-    employees$ = this.store.select(DashboardSelectors.selectDashboardEmployees);
-    loading$ = this.store.select(DashboardSelectors.selectDashboardLoading);
-    totals$ = this.store.select(DashboardSelectors.selectDashboardTotals);
+    // Statistique Employé filters: employee (null = tous) + Du → Au (current month by default).
+    employeeOptions: { id: string; name: string }[] = [];
+    employeeId: string | null = null;
+    from: Date = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    to: Date = new Date();
+    stats: EmployeeStat[] = [];
+    loading = false;
+    error = '';
 
     // Monthly primes (bénéfice prime − retour share, quarterly 50/50/100 cycle).
     primes$ = this.store.select(DashboardSelectors.selectEmployeePrimes);
@@ -32,12 +40,37 @@ export class EmployeeDashboard implements OnInit {
     primeMonth: Date = new Date();
     readonly monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
-    // Range picker — defaults to the current month.
-    dateRange: Date[] = this.currentMonthRange();
-
     ngOnInit(): void {
+        this.store.dispatch(EmployeeActions.loadEmployee());
+        this.store.select(EmployeeSelectors.selectEmployeeDropdown).subscribe((list) => (this.employeeOptions = list));
         this.load();
         this.loadPrimes();
+    }
+
+    load(): void {
+        if (!this.from || !this.to) return;
+        const from = new Date(this.from);
+        from.setHours(0, 0, 0, 0);
+        const to = new Date(this.to);
+        to.setHours(23, 59, 59, 999);
+        if (from > to) {
+            this.error = 'La date de début doit précéder la date de fin.';
+            this.stats = [];
+            return;
+        }
+        this.loading = true;
+        this.error = '';
+        this.analytics.getEmployeeStats(from.toISOString(), to.toISOString(), this.employeeId).subscribe({
+            next: (res) => {
+                this.stats = res.employees;
+                this.loading = false;
+            },
+            error: (err: HttpErrorResponse) => {
+                this.loading = false;
+                this.stats = [];
+                this.error = err?.error?.message || 'Chargement impossible.';
+            }
+        });
     }
 
     onPrimeMonthChange(value: Date | null): void {
@@ -59,39 +92,6 @@ export class EmployeeDashboard implements OnInit {
         return this.monthNames[month - 1] ?? String(month);
     }
 
-    onRangeChange(range: Date[] | null): void {
-        if (!range || !range[0]) return;
-        // Wait until both ends are chosen before reloading.
-        if (!range[1]) return;
-        this.load();
-    }
-
-    private load(): void {
-        const start = new Date(this.dateRange[0]);
-        const end = new Date(this.dateRange[1] ?? this.dateRange[0]);
-        this.store.dispatch(
-            DashboardActions.loadEmployeeAnalytics({
-                startDate: start.toISOString(),
-                endDate: end.toISOString()
-            })
-        );
-    }
-
-    // ===== Part 2: restored employee features (standalone, NOT Inventory) =====
-    openEmployeeLedger(): void {
-        this.router.navigate(['/pages/employee-ledger']);
-    }
-
-    openNewTask(): void {
-        this.router.navigate(['/pages/work-task']);
-    }
-
-    productivitySeverity(score: number): 'success' | 'warn' | 'danger' {
-        if (score >= 1) return 'success';
-        if (score > 0) return 'warn';
-        return 'danger';
-    }
-
     initials(fullName: string): string {
         return (fullName || '?')
             .split(' ')
@@ -99,10 +99,5 @@ export class EmployeeDashboard implements OnInit {
             .slice(0, 2)
             .map((p) => p[0]?.toUpperCase())
             .join('');
-    }
-
-    private currentMonthRange(): Date[] {
-        const now = new Date();
-        return [new Date(now.getFullYear(), now.getMonth(), 1), now];
     }
 }
