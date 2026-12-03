@@ -20,7 +20,6 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
-import { LedgerType } from '@/layout/service/employee-ledger.service';
 import * as ArticleActions from '../store/article-store/article.actions';
 import * as ArticleSelectors from '../store/article-store/article.selectors';
 import * as EmployeeActions from '../store/employee-store/emloyee.actions';
@@ -42,9 +41,11 @@ export class EmployeeLedgerPage implements OnInit {
     private readonly confirmationService = inject(ConfirmationService);
     private readonly destroyRef = inject(DestroyRef);
 
-    dialogVisible = false;
+    purchaseVisible = false;
+    advanceVisible = false;
 
     readonly typeOptions = [
+        { label: 'Achat matériel', value: 'MATERIAL_PURCHASE' },
         { label: 'Emprunt de matériel', value: 'MATERIAL_BORROW' },
         { label: 'Usage personnel', value: 'PERSONAL_USE' },
         { label: 'Avance sur salaire', value: 'SALARY_ADVANCE' }
@@ -67,15 +68,32 @@ export class EmployeeLedgerPage implements OnInit {
     filteredEntries$!: Observable<any[]>;
     summary$!: Observable<{ count: number; totalTaken: number; totalAdvances: number; totalMaterialsValue: number; totalItems: number }>;
 
-    ledgerForm = new FormGroup({
+    purchaseForm = new FormGroup({
         employee: new FormControl<string | null>(null, Validators.required),
-        type: new FormControl<LedgerType>('MATERIAL_BORROW', Validators.required),
-        article: new FormControl<string | null>(null),
-        quantity: new FormControl<number | null>(1),
-        amount: new FormControl<number | null>(0),
-        notes: new FormControl(''),
-        date: new FormControl<Date>(new Date())
+        notes: new FormControl('')
     });
+    advanceForm = new FormGroup({
+        employee: new FormControl<string | null>(null, Validators.required),
+        amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.001)]),
+        notes: new FormControl('')
+    });
+
+    // Achat matériel line picker + lines
+    articleOptions$ = this.articles$.pipe(
+        map((list) =>
+            (list || []).map((a: any) => ({
+                id: a._id,
+                label: [String(a.marque || a.family || '').trim(), a.reference].filter(Boolean).join('  '),
+                price: Number(a.sellingPrice ?? 0),
+                stock: Number(a.shopQuantity ?? 0)
+            }))
+        )
+    );
+    private articleIndex = new Map<string, { id: string; label: string; price: number; stock: number }>();
+    pickArticleId: string | null = null;
+    pickQty = 1;
+    pickPrice: number | null = null;
+    lines: { article: string; label: string; stock: number; quantity: number; employeePrice: number }[] = [];
 
     ngOnInit(): void {
         this.store.dispatch(LedgerActions.loadLedger());
@@ -113,16 +131,11 @@ export class EmployeeLedgerPage implements OnInit {
         );
 
         this.actions$.pipe(ofType(LedgerActions.createLedgerSuccess), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-            this.dialogVisible = false;
-            this.resetForm();
+            this.purchaseVisible = false;
+            this.advanceVisible = false;
         });
 
-        this.ledgerForm.get('type')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => this.applyTypeValidators(type));
-        this.applyTypeValidators(this.ledgerForm.get('type')?.value ?? 'MATERIAL_BORROW');
-    }
-
-    get isSalaryAdvance(): boolean {
-        return this.ledgerForm.get('type')?.value === 'SALARY_ADVANCE';
+        this.articleOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((opts) => (this.articleIndex = new Map(opts.map((o) => [o.id, o]))));
     }
 
     // ===== Filter handlers =====
@@ -163,34 +176,71 @@ export class EmployeeLedgerPage implements OnInit {
         return !!this.filterEmployeeId || !!this.filterRange;
     }
 
-    openDialog(): void {
-        this.resetForm();
-        this.dialogVisible = true;
+    openPurchase(): void {
+        this.purchaseForm.reset({ employee: null, notes: '' });
+        this.lines = [];
+        this.resetPick();
+        this.purchaseVisible = true;
     }
 
-    closeDialog(): void {
-        this.dialogVisible = false;
+    openAdvance(): void {
+        this.advanceForm.reset({ employee: null, amount: null, notes: '' });
+        this.advanceVisible = true;
     }
 
-    save(): void {
-        this.ledgerForm.markAllAsTouched();
-        if (this.ledgerForm.invalid) return;
+    onPickArticle(id: string | null): void {
+        // Pre-fill with the shop selling price; the employee price stays editable.
+        this.pickPrice = id ? (this.articleIndex.get(id)?.price ?? 0) : null;
+    }
 
-        const v = this.ledgerForm.value;
-        const isAdvance = v.type === 'SALARY_ADVANCE';
+    addLine(): void {
+        const art = this.pickArticleId ? this.articleIndex.get(this.pickArticleId) : null;
+        if (!art || !this.pickQty || this.pickPrice == null) return;
+        const existing = this.lines.find((l) => l.article === art.id);
+        if (existing) {
+            existing.quantity += this.pickQty;
+            existing.employeePrice = this.pickPrice;
+        } else {
+            this.lines.push({ article: art.id, label: art.label, stock: art.stock, quantity: this.pickQty, employeePrice: this.pickPrice });
+        }
+        this.resetPick();
+    }
+
+    private resetPick(): void {
+        this.pickArticleId = null;
+        this.pickQty = 1;
+        this.pickPrice = null;
+    }
+
+    get purchaseTotal(): number {
+        return Math.round(this.lines.reduce((s, l) => s + (l.quantity || 0) * (l.employeePrice || 0), 0) * 1000) / 1000;
+    }
+
+    get canSavePurchase(): boolean {
+        return this.purchaseForm.valid && this.lines.length > 0 && this.lines.every((l) => l.quantity >= 1 && l.employeePrice >= 0);
+    }
+
+    savePurchase(): void {
+        this.purchaseForm.markAllAsTouched();
+        if (!this.canSavePurchase) return;
+        const v = this.purchaseForm.value;
         this.store.dispatch(
             LedgerActions.createLedger({
                 payload: {
                     employee: v.employee,
-                    type: v.type as LedgerType,
-                    article: isAdvance ? undefined : v.article,
-                    quantity: isAdvance ? 0 : Number(v.quantity ?? 0),
-                    amount: isAdvance ? Number(v.amount ?? 0) : 0,
-                    notes: v.notes || '',
-                    date: v.date ? new Date(v.date).toISOString() : undefined
+                    type: 'MATERIAL_PURCHASE',
+                    items: this.lines.map((l) => ({ article: l.article, quantity: l.quantity, employeePrice: l.employeePrice })),
+                    notes: v.notes || ''
                 }
             })
         );
+    }
+
+    saveAdvance(): void {
+        this.advanceForm.markAllAsTouched();
+        if (this.advanceForm.invalid) return;
+        const v = this.advanceForm.value;
+        this.store.dispatch(LedgerActions.createLedger({ payload: { employee: v.employee, type: 'SALARY_ADVANCE', amount: Number(v.amount ?? 0), notes: v.notes || '' } }));
     }
 
     remove(entry: any): void {
@@ -204,7 +254,7 @@ export class EmployeeLedgerPage implements OnInit {
 
     typeSeverity(type: string): 'info' | 'warn' | 'danger' {
         if (type === 'SALARY_ADVANCE') return 'danger';
-        if (type === 'PERSONAL_USE') return 'warn';
+        if (type === 'PERSONAL_USE' || type === 'MATERIAL_PURCHASE') return 'warn';
         return 'info';
     }
 
@@ -216,25 +266,5 @@ export class EmployeeLedgerPage implements OnInit {
     displayArticle(article: any): string {
         if (!article || typeof article === 'string') return '-';
         return article.reference ?? '-';
-    }
-
-    private resetForm(): void {
-        this.ledgerForm.reset({ employee: null, type: 'MATERIAL_BORROW', article: null, quantity: 1, amount: 0, notes: '', date: new Date() });
-        this.applyTypeValidators('MATERIAL_BORROW');
-    }
-
-    private applyTypeValidators(type: LedgerType | null): void {
-        const article = this.ledgerForm.get('article');
-        const quantity = this.ledgerForm.get('quantity');
-        const amount = this.ledgerForm.get('amount');
-        const isAdvance = type === 'SALARY_ADVANCE';
-
-        article?.setValidators(isAdvance ? [] : [Validators.required]);
-        quantity?.setValidators(isAdvance ? [] : [Validators.required, Validators.min(1)]);
-        amount?.setValidators(isAdvance ? [Validators.required, Validators.min(0.001)] : []);
-
-        article?.updateValueAndValidity({ emitEvent: false });
-        quantity?.updateValueAndValidity({ emitEvent: false });
-        amount?.updateValueAndValidity({ emitEvent: false });
     }
 }

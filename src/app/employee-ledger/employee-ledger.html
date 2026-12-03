@@ -5,7 +5,10 @@
         <h2 class="text-xl font-semibold m-0">Registre employé</h2>
     </ng-template>
     <ng-template #end>
-        <p-button label="Nouveau mouvement" icon="pi pi-plus" (onClick)="openDialog()" />
+        <div class="flex gap-2 flex-wrap">
+            <p-button label="Achat matériel" icon="pi pi-shopping-cart" (onClick)="openPurchase()" />
+            <p-button label="Avance sur salaire" icon="pi pi-wallet" severity="danger" (onClick)="openAdvance()" />
+        </div>
     </ng-template>
 </p-toolbar>
 
@@ -57,8 +60,7 @@
             <th>Date</th>
             <th>Employé</th>
             <th>Type</th>
-            <th>Article</th>
-            <th>Quantité</th>
+            <th>Détails</th>
             <th>Montant</th>
             <th>Notes</th>
             <th style="width: 6rem">Actions</th>
@@ -66,11 +68,18 @@
     </ng-template>
     <ng-template pTemplate="body" let-row>
         <tr>
-            <td>{{ row.date | date: 'dd/MM/yyyy' }}</td>
+            <td class="whitespace-nowrap">{{ (row.createdAt || row.date) | date: 'dd/MM/yyyy' }}<br /><small class="text-surface-500">{{ (row.createdAt || row.date) | date: 'HH:mm' }}</small></td>
             <td>{{ displayEmployee(row.employee) }}</td>
             <td><p-tag [value]="typeLabel(row.type)" [severity]="typeSeverity(row.type)" /></td>
-            <td>{{ displayArticle(row.article) }}</td>
-            <td>{{ row.type === 'SALARY_ADVANCE' ? '-' : (row.quantity || 0) }}</td>
+            <td>
+                <ng-container [ngSwitch]="row.type">
+                    <div *ngSwitchCase="'MATERIAL_PURCHASE'" class="ledger-items">
+                        <div *ngFor="let it of row.items || []">{{ it.quantity }} × {{ it.articleLabel || '—' }} <span class="text-surface-500">@ {{ it.employeePrice | number: '1.3-3' }}</span></div>
+                    </div>
+                    <span *ngSwitchCase="'SALARY_ADVANCE'">—</span>
+                    <span *ngSwitchDefault>{{ row.quantity || 0 }} × {{ displayArticle(row.article) }}</span>
+                </ng-container>
+            </td>
             <td>{{ (row.amount || 0) | number: '1.3-3' }} TND</td>
             <td>{{ row.notes || '-' }}</td>
             <td>
@@ -80,57 +89,99 @@
     </ng-template>
     <ng-template pTemplate="emptymessage">
         <tr>
-            <td colspan="8" class="text-center">{{ hasActiveFilters ? 'Aucun mouvement pour ce filtre.' : 'Aucun mouvement enregistré.' }}</td>
+            <td colspan="7" class="text-center">{{ hasActiveFilters ? 'Aucun mouvement pour ce filtre.' : 'Aucun mouvement enregistré.' }}</td>
         </tr>
     </ng-template>
 </p-table>
 
-<p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '560px' }" header="Nouveau mouvement employé">
-    <form [formGroup]="ledgerForm" class="flex flex-col gap-4" (ngSubmit)="save()">
+<!-- ===== Achat matériel ===== -->
+<p-dialog [(visible)]="purchaseVisible" [modal]="true" [closable]="true" [style]="{ width: '820px', maxWidth: '96vw' }" header="Achat matériel (employé)">
+    <form [formGroup]="purchaseForm" class="flex flex-col gap-4" (ngSubmit)="savePurchase()">
         <div class="flex flex-col gap-1">
             <label>Employé <span class="text-red-500">*</span></label>
-            <p-select formControlName="employee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Sélectionner un employé" [filter]="true" appendTo="body" class="w-full" />
-            <small class="text-red-500" *ngIf="ledgerForm.get('employee')?.invalid && ledgerForm.get('employee')?.touched">L'employé est obligatoire.</small>
-        </div>
-
-        <div class="flex flex-col gap-1">
-            <label>Type de mouvement <span class="text-red-500">*</span></label>
-            <p-select formControlName="type" [options]="typeOptions" optionLabel="label" optionValue="value" appendTo="body" class="w-full" />
-        </div>
-
-        <ng-container *ngIf="!isSalaryAdvance">
-            <div class="flex flex-col gap-1">
-                <label>Article <span class="text-red-500">*</span></label>
-                <p-select formControlName="article" [options]="(articles$ | async) || []" optionLabel="reference" optionValue="_id" placeholder="Sélectionner un article" [filter]="true" appendTo="body" class="w-full" />
-                <small class="text-red-500" *ngIf="ledgerForm.get('article')?.invalid && ledgerForm.get('article')?.touched">L'article est obligatoire.</small>
-                <small class="text-surface-500">Le stock magasin sera décrémenté en toute sécurité.</small>
+            <div class="emp-grid">
+                <button type="button" *ngFor="let emp of (employees$ | async) || []" class="emp-card" [class.active]="purchaseForm.get('employee')?.value === emp.id" (click)="purchaseForm.get('employee')?.setValue(emp.id)">
+                    <span class="emp-card-photo">
+                        <img *ngIf="emp.image; else noImgP" [src]="emp.image" alt="" />
+                        <ng-template #noImgP><i class="pi pi-user"></i></ng-template>
+                    </span>
+                    <span class="emp-card-name">{{ emp.name }}</span>
+                </button>
             </div>
-            <div class="flex flex-col gap-1">
-                <label>Quantité <span class="text-red-500">*</span></label>
-                <p-inputNumber formControlName="quantity" [min]="1" [showButtons]="true" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label>Ajouter un article</label>
+            <div class="line-picker">
+                <p-select [(ngModel)]="pickArticleId" [ngModelOptions]="{ standalone: true }" (ngModelChange)="onPickArticle($event)" [options]="(articleOptions$ | async) || []" optionLabel="label" optionValue="id" placeholder="Rechercher un article" [filter]="true" filterBy="label" appendTo="body" class="line-article" />
+                <div class="flex flex-col"><small>Qté</small><p-inputNumber [(ngModel)]="pickQty" [ngModelOptions]="{ standalone: true }" [min]="1" [showButtons]="true" buttonLayout="horizontal" inputStyleClass="w-14 text-center" /></div>
+                <div class="flex flex-col"><small>Prix employé (DT)</small><p-inputNumber [(ngModel)]="pickPrice" [ngModelOptions]="{ standalone: true }" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3" inputStyleClass="w-28" /></div>
+                <p-button icon="pi pi-plus" label="Ajouter" (onClick)="addLine()" [disabled]="!pickArticleId || !pickQty || pickPrice == null" />
             </div>
-        </ng-container>
-
-        <div class="flex flex-col gap-1" *ngIf="isSalaryAdvance">
-            <label>Montant de l'avance <span class="text-red-500">*</span></label>
-            <p-inputNumber formControlName="amount" mode="currency" currency="TND" locale="fr-TN" [min]="0" />
-            <small class="text-red-500" *ngIf="ledgerForm.get('amount')?.invalid && ledgerForm.get('amount')?.touched">Le montant est obligatoire.</small>
         </div>
+
+        <table class="lines-table" *ngIf="lines.length; else noLines">
+            <thead>
+                <tr><th>Article</th><th>Qté</th><th>Prix unitaire</th><th>Montant</th><th></th></tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let l of lines; let i = index">
+                    <td>{{ l.label }}<br /><small class="text-surface-500">Stock : {{ l.stock }}</small></td>
+                    <td><p-inputNumber [(ngModel)]="l.quantity" [ngModelOptions]="{ standalone: true }" [min]="1" [max]="l.stock" inputStyleClass="w-16" /></td>
+                    <td><p-inputNumber [(ngModel)]="l.employeePrice" [ngModelOptions]="{ standalone: true }" [min]="0" [maxFractionDigits]="3" inputStyleClass="w-24" /></td>
+                    <td><strong>{{ (l.quantity || 0) * (l.employeePrice || 0) | number: '1.3-3' }}</strong></td>
+                    <td><p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" (onClick)="lines.splice(i, 1)" /></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3">Total</td><td colspan="2"><strong>{{ purchaseTotal | number: '1.3-3' }} DT</strong></td></tr>
+            </tfoot>
+        </table>
+        <ng-template #noLines><div class="text-surface-500 text-sm">Aucun article ajouté.</div></ng-template>
 
         <div class="flex flex-col gap-1">
-            <label>Date</label>
-            <p-datepicker formControlName="date" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
+            <label>Note</label>
+            <textarea pTextarea formControlName="notes" rows="2" placeholder="Optionnelle"></textarea>
         </div>
-
-        <div class="flex flex-col gap-1">
-            <label>Notes</label>
-            <textarea pInputTextarea formControlName="notes" rows="2" placeholder="Détails éventuels"></textarea>
-        </div>
+        <small class="text-surface-500">Date et heure enregistrées automatiquement. Le stock magasin est décrémenté.</small>
     </form>
 
     <ng-template pTemplate="footer">
-        <p-button label="Annuler" icon="pi pi-times" severity="secondary" [text]="true" (onClick)="closeDialog()" />
-        <p-button label="Enregistrer" icon="pi pi-check" (onClick)="save()" [disabled]="ledgerForm.invalid || (saving$ | async) || false" [loading]="(saving$ | async) || false" />
+        <p-button label="Annuler" icon="pi pi-times" severity="secondary" [text]="true" (onClick)="purchaseVisible = false" />
+        <p-button label="Enregistrer" icon="pi pi-check" (onClick)="savePurchase()" [disabled]="!canSavePurchase || (saving$ | async) || false" [loading]="(saving$ | async) || false" />
+    </ng-template>
+</p-dialog>
+
+<!-- ===== Avance sur salaire ===== -->
+<p-dialog [(visible)]="advanceVisible" [modal]="true" [closable]="true" [style]="{ width: '620px', maxWidth: '96vw' }" header="Avance sur salaire">
+    <form [formGroup]="advanceForm" class="flex flex-col gap-4" (ngSubmit)="saveAdvance()">
+        <div class="flex flex-col gap-1">
+            <label>Employé <span class="text-red-500">*</span></label>
+            <div class="emp-grid">
+                <button type="button" *ngFor="let emp of (employees$ | async) || []" class="emp-card" [class.active]="advanceForm.get('employee')?.value === emp.id" (click)="advanceForm.get('employee')?.setValue(emp.id)">
+                    <span class="emp-card-photo">
+                        <img *ngIf="emp.image; else noImgA" [src]="emp.image" alt="" />
+                        <ng-template #noImgA><i class="pi pi-user"></i></ng-template>
+                    </span>
+                    <span class="emp-card-name">{{ emp.name }}</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label>Montant (DT) <span class="text-red-500">*</span></label>
+            <p-inputNumber formControlName="amount" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="3" suffix=" DT" inputStyleClass="advance-amount" />
+        </div>
+        <div class="flex flex-col gap-1">
+            <label>Note</label>
+            <textarea pTextarea formControlName="notes" rows="2" placeholder="Optionnelle"></textarea>
+        </div>
+        <small class="text-surface-500">Date et heure enregistrées automatiquement.</small>
+    </form>
+
+    <ng-template pTemplate="footer">
+        <p-button label="Annuler" icon="pi pi-times" severity="secondary" [text]="true" (onClick)="advanceVisible = false" />
+        <p-button label="Enregistrer" icon="pi pi-check" severity="danger" (onClick)="saveAdvance()" [disabled]="advanceForm.invalid || (saving$ | async) || false" [loading]="(saving$ | async) || false" />
     </ng-template>
 </p-dialog>
 

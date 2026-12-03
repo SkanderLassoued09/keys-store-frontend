@@ -3,7 +3,15 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_CONFIG } from 'src/api.config';
 
-export type LedgerType = 'MATERIAL_BORROW' | 'PERSONAL_USE' | 'SALARY_ADVANCE';
+export type LedgerType = 'MATERIAL_BORROW' | 'PERSONAL_USE' | 'SALARY_ADVANCE' | 'MATERIAL_PURCHASE';
+
+export interface LedgerItem {
+    article: any;
+    articleLabel?: string;
+    quantity: number;
+    employeePrice: number;
+    totalAmount?: number;
+}
 
 export interface EmployeeLedgerEntry {
     _id?: string;
@@ -12,6 +20,7 @@ export interface EmployeeLedgerEntry {
     article?: any;
     quantity?: number;
     amount?: number;
+    items?: LedgerItem[];
     notes?: string;
     date?: string;
     createdAt?: string;

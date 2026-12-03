@@ -44,3 +44,66 @@
         gap: 1rem;
     }
 }
+
+/* Employee photo cards (same design as the shop POS) */
+.emp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 0.6rem;
+}
+
+.emp-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.3rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+
+    &:hover { border-color: #a5b4fc; }
+
+    &.active {
+        border-color: #22c55e;
+        background: #f0fdf4;
+        box-shadow: 0 0 0 3px #bbf7d0;
+    }
+}
+
+.emp-card-photo {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+    i { font-size: 1.6rem; color: #94a3b8; }
+}
+
+.emp-card-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+}
+
+
+.line-picker { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+.line-article { flex: 1 1 240px; min-width: 0; }
+.lines-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    th { text-align: left; font-size: 0.75rem; text-transform: uppercase; color: #64748b; padding: 0.4rem; border-bottom: 1px solid #e5e7eb; }
+    td { padding: 0.35rem 0.4rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tfoot td { border-bottom: 0; padding-top: 0.6rem; font-size: 1rem; }
+}
+.ledger-items { font-size: 0.85rem; line-height: 1.4; }
+:host ::ng-deep .advance-amount { font-size: 1.6rem; font-weight: 700; width: 100%; }
