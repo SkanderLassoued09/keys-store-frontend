@@ -465,6 +465,28 @@ export class OrderService implements OnInit {
         return id ? (this.allSubCategories.find((s) => s._id === id)?.image ?? '') : '';
     }
 
+    // Sub-category colour, softened toward white when dark so the dark marque /
+    // référence text always stays readable on the card.
+    softColor(hex: string | undefined | null): string {
+        const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
+        if (!m) return '';
+        const n = parseInt(m[1], 16);
+        let [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        if (lum < 0.82) {
+            // Mix with white until it is a light tint.
+            const keep = Math.max(0.15, Math.min(0.6, (lum - 0.1) / 1.2));
+            [r, g, b] = [r, g, b].map((c) => Math.round(255 - (255 - c) * keep));
+        }
+        return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    articleCardBg(article: any): string {
+        const id = this.refId(article?.subCategory);
+        const color = id ? this.allSubCategories.find((s) => s._id === id)?.color : '';
+        return this.softColor(color) || '#FFFFFF';
+    }
+
     // Article modal: one-tap employee cards and big −/+ quantity buttons.
     pickEmployee(id: string): void {
         const ctrl = this.selectedArticleForm.get('employee');

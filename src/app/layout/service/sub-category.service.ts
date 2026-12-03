@@ -11,6 +11,8 @@ export interface SubCategory {
     active?: boolean;
     /** Photo shown on the POS article cards of this sub-category. */
     image?: string;
+    /** POS article card background (hex). */
+    color?: string;
     createdAt?: string;
     updatedAt?: string;
 }

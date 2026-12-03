@@ -68,7 +68,8 @@ export class CategoryPage implements OnInit {
     subCategoryForm = new FormGroup({
         name: new FormControl('', Validators.required),
         active: new FormControl(true),
-        image: new FormControl('')
+        image: new FormControl(''),
+        color: new FormControl('')
     });
 
     ngOnInit(): void {
@@ -106,7 +107,7 @@ export class CategoryPage implements OnInit {
         this.subCurrentId = null;
         this.subParentCategoryId = category._id ?? null;
         this.subParentCategoryName = category.name;
-        this.subCategoryForm.reset({ name: '', active: true, image: '' });
+        this.subCategoryForm.reset({ name: '', active: true, image: '', color: '' });
         this.subDialogVisible = true;
     }
 
@@ -115,7 +116,7 @@ export class CategoryPage implements OnInit {
         this.subCurrentId = subCategory._id ?? null;
         this.subParentCategoryId = this.refId(subCategory.category) ?? category._id ?? null;
         this.subParentCategoryName = category.name;
-        this.subCategoryForm.reset({ name: subCategory.name, active: subCategory.active ?? true, image: subCategory.image ?? '' });
+        this.subCategoryForm.reset({ name: subCategory.name, active: subCategory.active ?? true, image: subCategory.image ?? '', color: subCategory.color ?? '' });
         this.subDialogVisible = true;
     }
 
@@ -134,7 +135,8 @@ export class CategoryPage implements OnInit {
             name: this.subCategoryForm.value.name ?? '',
             category: this.subParentCategoryId,
             active: this.subCategoryForm.value.active ?? true,
-            image: this.subCategoryForm.value.image ?? ''
+            image: this.subCategoryForm.value.image ?? '',
+            color: this.subCategoryForm.value.color ?? ''
         };
 
         if (this.subIsEditMode && this.subCurrentId) {
@@ -142,6 +144,13 @@ export class CategoryPage implements OnInit {
         } else {
             this.store.dispatch(SubCategoryActions.createSubCategory({ payload }));
         }
+    }
+
+    // Soft tints: dark text (marque / référence) stays fully legible on them.
+    readonly colorSwatches = ['#FFFFFF', '#DBEAFE', '#FEF3C7', '#FCE7F3', '#DCFCE7', '#F3E8FF', '#E2E8F0', '#FFEDD5', '#CCFBF1', '#FEE2E2'];
+
+    pickSubColor(color: string): void {
+        this.subCategoryForm.patchValue({ color: color === '#FFFFFF' ? '' : color.toUpperCase() });
     }
 
     // Sub-category photo: compressed to ~600px JPEG so article lists stay light.

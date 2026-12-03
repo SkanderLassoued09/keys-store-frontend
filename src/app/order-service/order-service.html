@@ -51,28 +51,25 @@
             </div>
         </p-card>
 
-        <!-- RECENTLY USED ARTICLES -->
-        <p-card class="mb-3" *ngIf="recentArticles.length">
-            <h4 class="panel-title"><i class="pi pi-history" style="margin-right: 0.4rem"></i> Articles récents</h4>
-            <div class="recent-list">
-                <button *ngFor="let article of recentArticles" class="recent-chip" (click)="addArticle(article)" [title]="articleLabel(article)">
-                    <img [src]="categoryImageFor(article)" (error)="onImgError($event)" alt="{{ article.reference }}" />
-                    <span>{{ articleLabel(article) }}</span>
-                </button>
-            </div>
-        </p-card>
-
         <!-- ARTICLES (image card grid) -->
         <p-card class="articles-card">
             <div class="table-header">
-                <h4>Articles Disponibles ({{ (filteredArticles$ | async)?.length || 0 }})</h4>
                 <input pInputText placeholder="Rechercher (réf, marque)..." [ngModel]="articleSearch" (ngModelChange)="onPosSearch($event)" />
             </div>
 
             <!-- Sub-category chips for the selected category -->
-            <div class="subcat-chips" *ngIf="subCategoriesForSelected.length">
-                <button class="subcat-chip" [class.active]="!selectedSubCategoryId" (click)="selectSubCategory(null)">Toutes</button>
-                <button *ngFor="let sub of subCategoriesForSelected" class="subcat-chip" [class.active]="selectedSubCategoryId === sub._id" (click)="selectSubCategory(sub._id)">{{ sub.name }}</button>
+            <div class="subcat-cards" *ngIf="subCategoriesForSelected.length">
+                <button class="subcat-card" [class.active]="!selectedSubCategoryId" (click)="selectSubCategory(null)">
+                    <span class="subcat-card-img"><i class="pi pi-th-large"></i></span>
+                    <span class="subcat-card-name">Tout</span>
+                </button>
+                <button *ngFor="let sub of subCategoriesForSelected" class="subcat-card" [class.active]="selectedSubCategoryId === sub._id" [style.--accent]="sub.color || null" (click)="selectSubCategory(sub._id)" [title]="sub.name">
+                    <span class="subcat-card-img" [style.background]="softColor(sub.color)">
+                        <img *ngIf="sub.image; else subNoImg" [src]="sub.image" alt="" />
+                        <ng-template #subNoImg><i class="pi pi-key"></i></ng-template>
+                    </span>
+                    <span class="subcat-card-name">{{ sub.name }}</span>
+                </button>
             </div>
 
             <ng-container *ngFor="let group of (familyGroups$ | async) || []">
@@ -82,7 +79,7 @@
                     <small>{{ group.articles.length }}</small>
                 </div>
                 <div class="article-grid">
-                    <button type="button" class="article-card" *ngFor="let article of group.articles" (click)="addArticle(article)" [disabled]="(article.shopQuantity ?? 0) <= 0" [title]="articleLabel(article)">
+                    <button type="button" class="article-card" *ngFor="let article of group.articles" (click)="addArticle(article)" [disabled]="(article.shopQuantity ?? 0) <= 0" [title]="articleLabel(article)" [style.background]="articleCardBg(article)">
                         <i *ngIf="article.featured" class="pi pi-star-fill article-fav"></i>
                         <div class="article-card-img">
                             <img *ngIf="subCategoryImage(article) as img; else noSubImg" [src]="img" alt="" />
@@ -209,10 +206,16 @@
 
             <div class="dialog-section">
                 <label class="dialog-label">Qté <span class="required">*</span></label>
-                <div class="qty-row">
-                    <button type="button" class="qty-btn" (click)="stepQuantity(-1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) <= 1"><i class="pi pi-minus"></i></button>
-                    <p-inputNumber formControlName="quantity" [min]="1" [max]="articleSelectedForModal?.shopQuantity || 0" inputStyleClass="qty-input" />
-                    <button type="button" class="qty-btn" (click)="stepQuantity(1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) >= (articleSelectedForModal?.shopQuantity || 0)"><i class="pi pi-plus"></i></button>
+                <div class="qty-card">
+                    <div class="qty-row">
+                        <button type="button" class="qty-btn" (click)="stepQuantity(-1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) <= 1" aria-label="Moins"><i class="pi pi-minus"></i></button>
+                        <input class="qty-value" type="number" inputmode="numeric" min="1" [max]="articleSelectedForModal?.shopQuantity || 1" formControlName="quantity" (focus)="$any($event.target).select()" aria-label="Quantité" />
+                        <button type="button" class="qty-btn" (click)="stepQuantity(1)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) >= (articleSelectedForModal?.shopQuantity || 0)" aria-label="Plus"><i class="pi pi-plus"></i></button>
+                    </div>
+                    <div class="qty-chips">
+                        <button type="button" *ngFor="let n of [1, 2, 5, 10]" (click)="stepQuantity(n)" [disabled]="(selectedArticleForm.get('quantity')?.value || 1) >= (articleSelectedForModal?.shopQuantity || 0)">+{{ n }}</button>
+                    </div>
+                    <small class="qty-stock">Stock atelier : {{ articleSelectedForModal?.shopQuantity ?? 0 }}</small>
                 </div>
                 <small *ngIf="selectedArticleForm.get('quantity')?.hasError('max')" style="color: #ef4444"> Quantité dépasse le stock disponible ({{ articleSelectedForModal?.shopQuantity }}) </small>
             </div>
