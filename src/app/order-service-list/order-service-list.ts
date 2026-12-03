@@ -23,6 +23,9 @@ import { TagModule } from 'primeng/tag';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
+import { ArticleReturn } from '../article-return/article-return';
+import { UsersPage } from '../users/users';
+import { WorkTaskPage } from '../work-task/work-task';
 import * as OrderActions from '../store/order-service-store/order.service.actions';
 import * as OrderSelectors from '../store/order-service-store/order.service.selectors';
 import * as SettingsActions from '../store/settings-store/settings.actions';
@@ -52,7 +55,10 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
         DialogModule,
         DatePickerModule,
         InputNumberModule,
-        TagModule
+        TagModule,
+        ArticleReturn,
+        UsersPage,
+        WorkTaskPage
     ],
     providers: [MessageService, ConfirmationService],
     templateUrl: './order-service-list.html',
@@ -60,6 +66,8 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
 })
 export class OrderList {
     private readonly deleteConfirm = inject(ConfirmationService);
+    // Which tool modal (Retour / Utilisateurs & Accès / Tableau des Tâches) is open.
+    tool: 'returns' | 'users' | 'tasks' | null = null;
     private readonly destroyRef = inject(DestroyRef);
 
     // Dialog state
