@@ -1,82 +1,81 @@
 <div class="ov-header">
     <div>
         <h2 class="m-0">Inventaire & Magasin</h2>
-        <span class="text-surface-500 text-sm">Ce que contient chaque emplacement : articles (référence — marque), articles spéciaux et fournitures</span>
+        <span class="text-surface-500 text-sm">Tous les articles, où ils sont rangés et combien il en reste à l'inventaire (maison) et au magasin.</span>
     </div>
     <p-button icon="pi pi-refresh" label="Actualiser" [outlined]="true" (onClick)="load()" [loading]="loading" />
 </div>
 
 <div *ngIf="error" class="ov-error"><i class="pi pi-exclamation-triangle"></i> {{ error }}</div>
 
-<ng-container *ngIf="data as d">
-    <div class="ov-totals">
-        <div class="tot inventory"><span>Inventaire principal</span><strong>{{ d.totals.inventoryQuantity }}</strong></div>
-        <div class="tot shop"><span>Magasin</span><strong>{{ d.totals.shopQuantity }}</strong></div>
-        <div class="tot"><span>Emplacements</span><strong>{{ d.totals.emplacements }}</strong></div>
-        <div class="tot"><span>Articles / spéciaux / fournitures</span><strong>{{ d.totals.articles }} / {{ d.totals.speciales }} / {{ d.totals.supplies }}</strong></div>
+<!-- Three numbers that matter -->
+<div class="ov-totals">
+    <div class="tot inventory">
+        <i class="pi pi-box"></i>
+        <div><span>Inventaire (maison)</span><strong>{{ totals.inventory }}</strong></div>
     </div>
-
-    <div class="ov-filters">
-        <p-iconfield>
-            <p-inputicon styleClass="pi pi-search" />
-            <input pInputText type="text" [(ngModel)]="search" placeholder="Référence, marque ou emplacement…" />
-        </p-iconfield>
-        <div class="pool-btns">
-            <p-button *ngFor="let p of pools" [label]="p.label" size="small" [outlined]="pool !== p.key" (onClick)="pool = p.key" />
-        </div>
-        <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" [(ngModel)]="hideEmpty" />
-            Masquer les emplacements vides
-        </label>
+    <div class="tot shop">
+        <i class="pi pi-shopping-cart"></i>
+        <div><span>Magasin</span><strong>{{ totals.shop }}</strong></div>
     </div>
+    <button type="button" class="tot low" (click)="setFilter('low')" title="Afficher uniquement le stock bas">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div><span>Stock bas (≤ {{ lowStock }})</span><strong>{{ totals.low }}</strong></div>
+    </button>
+</div>
 
-    <div class="ov-groups">
-        <div class="ov-group" *ngFor="let g of groups" [class.unassigned]="g.unassigned">
-            <button type="button" class="ov-group-head" (click)="toggle(g.key)">
-                <i [class]="collapsed.has(g.key) ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"></i>
-                <i [class]="g.unassigned ? 'pi pi-question-circle' : 'pi pi-map-marker'"></i>
-                <strong>{{ g.name }}</strong>
-                <small>{{ g.items.length }} élément(s)</small>
-                <span class="badges">
-                    <span class="badge inventory" title="Inventaire principal"><i class="pi pi-box"></i> {{ groupInventory(g) }}</span>
-                    <span class="badge shop" title="Magasin"><i class="pi pi-shopping-cart"></i> {{ groupShop(g) }}</span>
-                </span>
-            </button>
-
-            <div class="ov-group-body" *ngIf="!collapsed.has(g.key)">
-                <table class="ov-table" *ngIf="articles(g).length">
-                    <thead>
-                        <tr>
-                            <th>Référence</th>
-                            <th>Marque</th>
-                            <th class="num">Inventaire</th>
-                            <th class="num">Magasin</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let a of articles(g)">
-                            <td class="ref">{{ a.reference }}</td>
-                            <td>{{ a.marque || '—' }}</td>
-                            <td class="num"><p-tag [value]="'' + a.stockQuantity" [severity]="qtySeverity(a.stockQuantity)" /></td>
-                            <td class="num"><p-tag [value]="'' + a.shopQuantity" [severity]="qtySeverity(a.shopQuantity)" /></td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <div class="ov-others" *ngIf="others(g).length">
-                    <div class="other" *ngFor="let o of others(g)">
-                        <p-tag [value]="o.kind === 'speciale' ? 'Article spécial' : 'Fourniture'" [severity]="o.kind === 'speciale' ? 'info' : 'secondary'" />
-                        <span class="name">{{ o.name }}</span>
-                        <small *ngIf="o.category">{{ o.category }}</small>
-                        <span class="pool-tag">{{ o.kind === 'supply' && o.status === 'SHOP' ? 'Magasin' : 'Inventaire' }}</span>
-                        <p-tag [value]="'' + o.quantity" [severity]="qtySeverity(o.quantity)" />
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div *ngIf="!groups.length" class="ov-empty"><i class="pi pi-inbox"></i> Aucun résultat.</div>
+<!-- Search + one row of filters -->
+<div class="ov-filters">
+    <p-iconfield>
+        <p-inputicon styleClass="pi pi-search" />
+        <input pInputText type="text" [(ngModel)]="search" (ngModelChange)="applyFilters()" placeholder="Rechercher un nom, une marque ou un emplacement…" />
+    </p-iconfield>
+    <div class="filter-btns">
+        <p-button *ngFor="let f of filters" [label]="f.label" size="small" [outlined]="filter !== f.key" [severity]="f.key === 'low' ? 'warn' : undefined" (onClick)="setFilter(f.key)" />
     </div>
-</ng-container>
+</div>
 
-<div *ngIf="loading && !data" class="ov-empty"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+<p-table
+    [value]="visibleRows"
+    [loading]="loading"
+    [paginator]="true"
+    [rows]="25"
+    [rowsPerPageOptions]="[25, 50, 100]"
+    sortField="emplacement"
+    [sortOrder]="1"
+    [rowHover]="true"
+    dataKey="id"
+    [tableStyle]="{ 'min-width': '50rem' }"
+>
+    <ng-template #header>
+        <tr>
+            <th pSortableColumn="name">Article <p-sortIcon field="name" /></th>
+            <th pSortableColumn="kind">Type <p-sortIcon field="kind" /></th>
+            <th pSortableColumn="emplacement">Emplacement <p-sortIcon field="emplacement" /></th>
+            <th pSortableColumn="inventory" class="num">Inventaire <p-sortIcon field="inventory" /></th>
+            <th pSortableColumn="shop" class="num">Magasin <p-sortIcon field="shop" /></th>
+            <th pSortableColumn="total" class="num">Total <p-sortIcon field="total" /></th>
+        </tr>
+    </ng-template>
+    <ng-template #body let-r>
+        <tr>
+            <td>
+                <div class="name">{{ r.name }}</div>
+                <small *ngIf="r.detail" class="text-surface-500">{{ r.detail }}</small>
+            </td>
+            <td><p-tag [value]="kindLabel[r.kind]" [severity]="r.kind === 'article' ? 'contrast' : r.kind === 'speciale' ? 'info' : 'secondary'" /></td>
+            <td>
+                <span *ngIf="r.emplacement; else noPlace"><i class="pi pi-map-marker text-surface-400 mr-1"></i>{{ r.emplacement }}</span>
+                <ng-template #noPlace><span class="text-surface-400">Non rangé</span></ng-template>
+            </td>
+            <td class="num"><span [class]="qtyClass(r.inventory)">{{ r.inventory }}</span></td>
+            <td class="num"><span [class]="qtyClass(r.shop)">{{ r.shop }}</span></td>
+            <td class="num"><strong [class.text-red-500]="isLow(r)">{{ r.total }}</strong></td>
+        </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+        <tr>
+            <td colspan="6" class="ov-empty"><i class="pi pi-inbox"></i> Aucun résultat.</td>
+        </tr>
+    </ng-template>
+</p-table>
