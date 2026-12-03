@@ -26,11 +26,12 @@ export class AppMenu implements OnInit {
         // Returns, users and the task board open as modals from the top bar.
         this.model = [
             {
-                label: 'Analytique',
+                label: 'Gestion',
                 items: [
                     { label: 'Statistique Hanout', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pages/business-dashboard'] },
                     { label: 'Tableau de bord', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/pages/employee-dashboard'] },
-                    { label: 'Registre employé', icon: 'pi pi-fw pi-book', routerLink: ['/pages/employee-ledger'] }
+                    { label: 'Registre employé', icon: 'pi pi-fw pi-book', routerLink: ['/pages/employee-ledger'] },
+                    { label: 'Clients & Fournisseurs', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }
                 ]
             },
             {
@@ -41,8 +42,11 @@ export class AppMenu implements OnInit {
                 ]
             },
             {
-                label: 'Service',
-                items: [{ label: 'Inventory Interface', icon: 'pi pi-fw pi-home', routerLink: ['/pages/order-service-list'] }]
+                label: 'Opérations',
+                items: [
+                    { label: 'Inventory Interface', icon: 'pi pi-fw pi-home', routerLink: ['/pages/order-service-list'] },
+                    { label: 'Catégories & Emplacements', icon: 'pi pi-fw pi-images', routerLink: ['/pages/categories-emplacements'] }
+                ]
             },
             {
                 label: 'Atelier',
@@ -50,14 +54,6 @@ export class AppMenu implements OnInit {
                     { label: 'Articles spéciaux', icon: 'pi pi-fw pi-key', routerLink: ['/pages/articles-speciaux'] },
                     { label: 'Fournitures atelier', icon: 'pi pi-fw pi-wrench', routerLink: ['/pages/fournitures-atelier'] }
                 ]
-            },
-            {
-                label: 'Partenaires',
-                items: [{ label: 'Clients & Fournisseurs', icon: 'pi pi-fw pi-id-card', routerLink: ['/pages/partenaires'] }]
-            },
-            {
-                label: 'Paramètres',
-                items: [{ label: 'Catégories & Emplacements', icon: 'pi pi-fw pi-images', routerLink: ['/pages/categories-emplacements'] }]
             }
         ];
     }
