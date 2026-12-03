@@ -32,7 +32,7 @@
 }
 
 .kanban-col-body {
-    max-height: 50vh;
+    max-height: 65vh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -101,3 +101,10 @@
 .task-title.editable { cursor: pointer; }
 .task-title.editable .pi { font-size: 0.7rem; color: #94a3b8; margin-left: 0.25rem; }
 .task-title-input { flex: 1; min-width: 0; }
+
+/* Column colours: tinted background + coloured top bar and header */
+.kanban-col { border-top: 4px solid transparent; }
+.col-TODO { background: #eff6ff; border-top-color: #3b82f6; .kanban-col-header { color: #1d4ed8; } }
+.col-IN_PROGRESS { background: #fffbeb; border-top-color: #f59e0b; .kanban-col-header { color: #b45309; } }
+.col-DONE { background: #f0fdf4; border-top-color: #22c55e; .kanban-col-header { color: #15803d; } }
+.col-CANCELLED { background: #fef2f2; border-top-color: #ef4444; .kanban-col-header { color: #b91c1c; } }

@@ -9,7 +9,7 @@
 
 <!-- Kanban board -->
 <div class="kanban-board">
-    <div class="kanban-col" *ngFor="let col of columns">
+    <div class="kanban-col" [ngClass]="'col-' + col.status" *ngFor="let col of columns">
         <div class="kanban-col-header">
             <span class="font-semibold">{{ col.label }}</span>
             <p-tag [value]="tasksFor(col.status).length + ''" severity="secondary" />
