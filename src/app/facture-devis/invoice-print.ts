@@ -130,15 +130,15 @@ export function renderInvoiceHtml(c: InvoiceContent): string {
     const remiseLabel = `Remise (${c.remisePercent}%)`;
 
     const head = c.withTva
-        ? `<th class="l">Désignation</th><th>Qté</th><th>P.U. HT</th><th>Total HT</th><th>${tvaLabel}</th><th>Total TTC</th>`
-        : `<th class="l">Désignation</th><th>Qté</th><th>P.U. (DT)</th><th>Total (DT)</th>`;
+        ? `<th class="l">Désignation</th><th class="q">Qté</th><th class="n">P.U. HT</th><th>Total HT</th><th>${tvaLabel}</th><th>Total TTC</th>`
+        : `<th class="l">Désignation</th><th class="q">Qté</th><th class="n">P.U. (DT)</th><th>Total (DT)</th>`;
 
     const rows = c.lines
         .map((l) => {
             const ht = lineTotal(l);
-            if (!c.withTva) return `<tr><td class="l">${esc(l.designation)}</td><td>${esc(l.qty)}</td><td>${fmt3(l.unitPrice)}</td><td>${fmt3(ht)}</td></tr>`;
+            if (!c.withTva) return `<tr><td class="l">${esc(l.designation)}</td><td class="q">${esc(l.qty)}</td><td class="n">${fmt3(l.unitPrice)}</td><td>${fmt3(ht)}</td></tr>`;
             const tva = round3((ht * c.tvaRate) / 100);
-            return `<tr><td class="l">${esc(l.designation)}</td><td>${esc(l.qty)}</td><td>${fmt3(l.unitPrice)}</td><td>${fmt3(ht)}</td><td>${fmt3(tva)}</td><td>${fmt3(ht + tva)}</td></tr>`;
+            return `<tr><td class="l">${esc(l.designation)}</td><td class="q">${esc(l.qty)}</td><td class="n">${fmt3(l.unitPrice)}</td><td>${fmt3(ht)}</td><td>${fmt3(tva)}</td><td>${fmt3(ht + tva)}</td></tr>`;
         })
         .join('');
 
@@ -158,11 +158,11 @@ export function renderInvoiceHtml(c: InvoiceContent): string {
 
     return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title} ${esc(number)}</title>
 <style>
-@page { size: A4; margin: 12mm; }
+@page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #fff; }
-body { font-family: 'Segoe UI', Arial, sans-serif; color: #1E293B; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet { width: 186mm; min-height: 270mm; margin: 0 auto; padding: 4mm 0; display: flex; flex-direction: column; }
+body { font-family: Arial, Helvetica, sans-serif; color: #1E293B; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.facture-print-sheet { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 15mm 16mm; display: flex; flex-direction: column; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #C81E1E; padding-bottom: 10px; }
 .shop img { height: 70px; image-rendering: -webkit-optimize-contrast; display: block; margin-bottom: 6px; }
 .shop .name { font-size: 17px; font-weight: 800; }
@@ -178,19 +178,20 @@ table.items { width: 100%; border-collapse: collapse; }
 table.items th { background: #1E293B; color: #fff; padding: 7px 6px; font-weight: 600; text-align: right; }
 table.items td { padding: 6px; border-bottom: 1px solid #E2E8F0; text-align: right; }
 table.items .l { text-align: left; }
+table.items th.q, table.items td.q { text-align: center; width: 12mm; }
+table.items th.n, table.items td.n { width: 26mm; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.items tbody tr:nth-child(even) td { background: #F8FAFC; }
 .summary { margin-left: auto; margin-top: 14px; border-collapse: collapse; min-width: 50%; }
 .summary td { padding: 5px 8px; text-align: right; }
 .summary td:first-child { text-align: left; color: #475569; }
 .summary tr.net td { background: #C81E1E; color: #fff; font-weight: 800; font-size: 14px; }
 .words { margin-top: 18px; font-style: italic; }
-.footer { margin-top: auto; padding-top: 30px; display: flex; justify-content: space-between; }
+.footer { margin-top: auto; padding-top: 30px; display: flex; justify-content: flex-end; }
 .footer .sign { width: 45%; border-top: 1px solid #94A3B8; text-align: center; padding-top: 4px; color: #64748B; }
-</style></head><body><div class="sheet">
+</style></head><body><div class="facture-print-sheet">
 <div class="top">
   <div class="shop">
     <img src="${logoUrl()}" alt="Maison de la Clé">
-    <div class="name">Maison de la Clé</div>
     <div class="sub">Serrurerie Générale &amp; Programmation Auto</div>
     <div><b>Adresse :</b> Carrefour La Marsa Tunis</div>
     <div><b>Tél :</b> 98 336 721 - 93 115 118</div>
@@ -210,7 +211,7 @@ table.items tbody tr:nth-child(even) td { background: #F8FAFC; }
 <table class="items"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
 <table class="summary">${sum.join('')}</table>
 <div class="words">${words}</div>
-<div class="footer"><div class="sign">Signature client</div><div class="sign">Cachet &amp; signature</div></div>
+<div class="footer"><div class="sign">Cachet &amp; signature</div></div>
 </div></body></html>`;
 }
 

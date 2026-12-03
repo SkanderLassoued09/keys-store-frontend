@@ -118,7 +118,10 @@ interface ClientOption {
                         <tr>
                             <td><input pInputText [(ngModel)]="l.designation" class="w-full" placeholder="Désignation" /></td>
                             <td><p-inputNumber [(ngModel)]="l.qty" [min]="1" inputStyleClass="w-full" /></td>
-                            <td><p-inputNumber [(ngModel)]="l.unitPrice" [min]="0" [minFractionDigits]="3" [maxFractionDigits]="3" inputStyleClass="w-full" /></td>
+                            <td>
+                                <p-inputNumber *ngIf="!l.articleId; else lockedPrice" [(ngModel)]="l.unitPrice" [min]="0" [minFractionDigits]="3" [maxFractionDigits]="3" inputStyleClass="w-full" />
+                                <ng-template #lockedPrice><span class="inline-flex items-center gap-2"><i class="pi pi-lock text-surface-400" title="Prix catalogue (utilisez la remise)"></i>{{ fmt3(l.unitPrice) }}</span></ng-template>
+                            </td>
                             <td class="text-right">{{ fmt3(lineTotal(l)) }}</td>
                             <td><p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" (onClick)="lines.splice(i, 1)" /></td>
                         </tr>
