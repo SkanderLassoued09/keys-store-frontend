@@ -42,7 +42,6 @@ export class ArticleSpecialesPage implements OnInit {
     locationFilter: string | null = null;
 
     categoriesDialog = false;
-    locationsDialog = false;
 
     dialog = false;
     editingId: string | null = null;
@@ -52,7 +51,7 @@ export class ArticleSpecialesPage implements OnInit {
         purchasePrice: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
         sellingPrice: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
         quantity: new FormControl<number | null>(1, [Validators.required, Validators.min(0)]),
-        emplacements: new FormControl<string[]>([], { nonNullable: true }),
+        emplacement: new FormControl<string | null>(null),
         image: new FormControl('')
     });
 
@@ -118,7 +117,7 @@ export class ArticleSpecialesPage implements OnInit {
             purchasePrice: item?.purchasePrice ?? null,
             sellingPrice: item?.sellingPrice ?? null,
             quantity: item?.quantity ?? 1,
-            emplacements: item?.emplacements ?? [],
+            emplacement: item?.emplacements?.[0] ?? null,
             image: item?.image ?? ''
         });
         this.dialog = true;
@@ -138,8 +137,8 @@ export class ArticleSpecialesPage implements OnInit {
 
     save(): void {
         if (this.form.invalid) return this.form.markAllAsTouched();
-        const v = this.form.getRawValue();
-        this.api.saveSpeciale(this.editingId, { ...v, category: v.category ?? '' }).subscribe({
+        const { emplacement, ...v } = this.form.getRawValue();
+        this.api.saveSpeciale(this.editingId, { ...v, category: v.category ?? '', emplacements: emplacement ? [emplacement] : [] }).subscribe({
             next: () => {
                 this.dialog = false;
                 this.done(this.editingId ? 'Article spécial modifié' : 'Article spécial ajouté');

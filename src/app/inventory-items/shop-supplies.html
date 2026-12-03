@@ -9,7 +9,6 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <p-button label="Catégories" icon="pi pi-tags" severity="secondary" [outlined]="true" (onClick)="categoriesDialog = true" />
-            <p-button label="Emplacements" icon="pi pi-map-marker" severity="secondary" [outlined]="true" (onClick)="locationsDialog = true" />
             <p-button *ngIf="isAdmin" label="Nouvelle fourniture" icon="pi pi-plus" (onClick)="open()" />
         </div>
     </div>
@@ -109,21 +108,17 @@
 <p-dialog [(visible)]="categoriesDialog" [modal]="true" [style]="{ width: '520px' }" header="Catégories des fournitures" (onHide)="onOptionsChanged()">
     <app-options-manager *ngIf="categoriesDialog" type="SUPPLY_CATEGORY" hint="Ex: Mèches, Lames" />
 </p-dialog>
-<p-dialog [(visible)]="locationsDialog" [modal]="true" [style]="{ width: '520px' }" header="Emplacements" (onHide)="onOptionsChanged()">
-    <app-options-manager *ngIf="locationsDialog" type="LOCATION" hint="Ex: Tiroir 3, Atelier" />
-</p-dialog>
-
 <p-dialog [(visible)]="dialog" [modal]="true" [style]="{ width: '520px' }" [header]="editingId ? 'Modifier la fourniture' : 'Nouvelle fourniture'">
     <form [formGroup]="form" class="flex flex-col gap-3" (ngSubmit)="save()">
-        <div class="flex flex-col gap-1">
-            <label for="sName">Nom <span class="text-red-500">*</span></label>
-            <input id="sName" pInputText formControlName="name" placeholder="Ex: Mèche 2.5mm" />
-            <small class="text-red-500" *ngIf="form.get('name')?.invalid && form.get('name')?.touched">Le nom est obligatoire.</small>
-        </div>
         <div class="flex flex-col gap-1">
             <label for="sCategory">Catégorie</label>
             <p-select inputId="sCategory" formControlName="category" [options]="categories" placeholder="Choisir une catégorie" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full" />
             <small class="text-surface-500" *ngIf="!categories.length">Aucune catégorie : créez-en via le bouton « Catégories ».</small>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="sName">Nom <span class="text-red-500">*</span></label>
+            <input id="sName" pInputText formControlName="name" placeholder="Ex: Mèche 2.5mm" />
+            <small class="text-red-500" *ngIf="form.get('name')?.invalid && form.get('name')?.touched">Le nom est obligatoire.</small>
         </div>
         <div class="grid grid-cols-2 gap-3">
             <div class="flex flex-col gap-1">
@@ -140,9 +135,9 @@
             <p-selectbutton [options]="formStatusOptions" formControlName="status" optionLabel="label" optionValue="value" [allowEmpty]="false" />
         </div>
         <div class="flex flex-col gap-1">
-            <label for="sPlaces">Emplacements</label>
-            <p-multiselect inputId="sPlaces" formControlName="emplacements" [options]="locations" placeholder="Choisir un ou plusieurs emplacements" display="chip" [filter]="true" appendTo="body" styleClass="w-full" />
-            <small class="text-surface-500" *ngIf="!locations.length">Aucun emplacement : créez-en via le bouton « Emplacements ».</small>
+            <label for="sPlaces">Emplacement</label>
+            <p-select inputId="sPlaces" formControlName="emplacement" [options]="locations" placeholder="Choisir un emplacement" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full" />
+            <small class="text-surface-500" *ngIf="!locations.length">Aucun emplacement : créez-en dans Catégories &amp; Emplacements.</small>
         </div>
     </form>
     <ng-template #footer>

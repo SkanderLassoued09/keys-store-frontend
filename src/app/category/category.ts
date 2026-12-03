@@ -167,6 +167,10 @@ export class CategoryPage implements OnInit {
         confirmDelete(this.confirmationService, () => this.store.dispatch(SubCategoryActions.deleteSubCategory({ id: subCategory._id as string })), `la sous-catégorie « ${subCategory.name} »`);
     }
 
+    get currentIdForTemplate(): string {
+        return this.currentId ?? '';
+    }
+
     openNew(): void {
         this.isEditMode = false;
         this.currentId = null;
@@ -214,7 +218,8 @@ export class CategoryPage implements OnInit {
         const payload = {
             name: this.categoryForm.value.name ?? '',
             image: this.categoryForm.value.image ?? '',
-            active: this.categoryForm.value.active ?? true,
+            // No active/inactive switch any more: a category exists or is deleted.
+            active: true,
             isService: this.categoryForm.value.isService ?? false
         };
 

@@ -7,7 +7,6 @@ import { MessageService, ConfirmationService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Dialog } from 'primeng/dialog';
-import { FileUpload } from 'primeng/fileupload';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
@@ -23,7 +22,6 @@ import { TagModule } from 'primeng/tag';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
-import { ArticleReturn } from '../article-return/article-return';
 import { WorkTaskPage } from '../work-task/work-task';
 import * as OrderActions from '../store/order-service-store/order.service.actions';
 import * as OrderSelectors from '../store/order-service-store/order.service.selectors';
@@ -45,7 +43,6 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
         InputTextModule,
         TextareaModule,
         CommonModule,
-        FileUpload,
         FormsModule,
         IconFieldModule,
         InputIconModule,
@@ -55,7 +52,6 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
         DatePickerModule,
         InputNumberModule,
         TagModule,
-        ArticleReturn,
         WorkTaskPage
     ],
     providers: [MessageService, ConfirmationService],
@@ -64,8 +60,8 @@ import { displayEmployee, refId, WorkOrder } from '../store/order-service-store/
 })
 export class OrderList {
     private readonly deleteConfirm = inject(ConfirmationService);
-    // Which tool modal (Retour / Utilisateurs & Accès / Tableau des Tâches) is open.
-    tool: 'returns' | 'tasks' | null = null;
+    // Which tool modal (Tableau des Tâches) is open.
+    tool: 'tasks' | null = null;
     private readonly destroyRef = inject(DestroyRef);
 
     // Dialog state

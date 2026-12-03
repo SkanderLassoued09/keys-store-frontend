@@ -2,15 +2,12 @@
 
 <p-toolbar class="mb-6">
     <ng-template #start>
-        <p-button label="Nouvel ordre de travail" icon="pi pi-plus" class="mr-2" (onClick)="openNew()" />
         <p-button label="Pourcentage prime (articles &amp; services)" icon="pi pi-percentage" severity="warn" (onClick)="openCommissionDialog()" />
     </ng-template>
 
     <ng-template #end>
         <!-- Secondary admin tools, opened as modals -->
-        <p-button label="Retour" icon="pi pi-undo" severity="warn" class="mr-2" (onClick)="tool = 'returns'" />
         <p-button label="Tableau des Tâches" icon="pi pi-check-square" severity="info" [outlined]="true" class="mr-2" (onClick)="tool = 'tasks'" />
-        <p-fileUpload mode="basic" accept=".csv,.xlsx" [maxFileSize]="1000000" label="Import" chooseLabel="Import" auto customUpload class="mr-2 inline-block" [chooseButtonProps]="{ severity: 'secondary' }" />
     </ng-template>
 </p-toolbar>
 
@@ -190,11 +187,6 @@
 <p-confirmDialog [style]="{ width: '450px' }" />
 
 <!-- Tool modals: contents are created only while open -->
-<p-dialog header="Tableau des retours" [visible]="tool === 'returns'" (visibleChange)="!$event && (tool = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1400px' }">
-    @if (tool === 'returns') {
-        <app-article-return mode="table" />
-    }
-</p-dialog>
 <p-dialog header="Tableau des Tâches" [visible]="tool === 'tasks'" (visibleChange)="!$event && (tool = null)" [modal]="true" [dismissableMask]="true" [style]="{ width: '95vw', maxWidth: '1400px' }">
     @if (tool === 'tasks') {
         <app-work-task />

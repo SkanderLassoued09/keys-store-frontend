@@ -17,14 +17,13 @@
             <th>Nom</th>
             <th>Type</th>
             <th>Sous-catégories</th>
-            <th>Statut</th>
             <th style="width: 10rem">Actions</th>
         </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-expanded="expanded">
         <tr>
             <td>
-                <button type="button" class="p-button p-button-text p-button-rounded p-button-sm" [pRowToggler]="row" aria-label="Basculer les sous-catégories">
+                <button *ngIf="!row.isService" type="button" class="p-button p-button-text p-button-rounded p-button-sm" [pRowToggler]="row" aria-label="Basculer les sous-catégories">
                     <i [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
                 </button>
             </td>
@@ -36,10 +35,8 @@
                 <p-tag [value]="row.isService ? 'Service' : 'Articles'" [severity]="row.isService ? 'warn' : 'secondary'" />
             </td>
             <td>
-                <p-tag [value]="subCategoriesFor(row._id).length + ' sous-catégorie(s)'" severity="info" />
-            </td>
-            <td>
-                <p-tag [value]="row.active === false ? 'Inactif' : 'Actif'" [severity]="row.active === false ? 'secondary' : 'success'" />
+                <p-tag *ngIf="!row.isService; else noSubs" [value]="subCategoriesFor(row._id).length + ' sous-catégorie(s)'" severity="info" />
+                <ng-template #noSubs><span class="text-surface-400">—</span></ng-template>
             </td>
             <td>
                 <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="info" (click)="openEdit(row)" pTooltip="Modifier" />
@@ -48,8 +45,8 @@
         </tr>
     </ng-template>
     <ng-template pTemplate="expandedrow" let-row>
-        <tr>
-            <td colspan="7">
+        <tr *ngIf="!row.isService">
+            <td colspan="6">
                 <div class="subcat-panel">
                     <div class="flex items-center justify-between mb-3">
                         <h4 class="m-0 font-semibold">Sous-catégories de « {{ row.name }} »</h4>
@@ -95,6 +92,21 @@
 
 <p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '520px' }" [header]="isEditMode ? 'Modifier la catégorie' : 'Nouvelle catégorie'">
     <form [formGroup]="categoryForm" class="flex flex-col gap-4" (ngSubmit)="save()">
+        <!-- Type first: article categories (with sous-catégories) vs service categories -->
+        <div class="cat-type-toggle">
+            <button type="button" class="cat-type" [class.active]="!categoryForm.value.isService" (click)="categoryForm.patchValue({ isService: false })">
+                <i class="pi pi-box"></i>
+                <strong>Catégorie Article</strong>
+                <small>Avec sous-catégories</small>
+            </button>
+            <button type="button" class="cat-type service" [class.active]="!!categoryForm.value.isService" (click)="categoryForm.patchValue({ isService: true })">
+                <i class="pi pi-wrench"></i>
+                <strong>Catégorie Service</strong>
+                <small>Carte photo dans « Créer Service »</small>
+            </button>
+        </div>
+        <small *ngIf="isEditMode && categoryForm.value.isService && subCategoriesFor(currentIdForTemplate).length" class="text-orange-600">Cette catégorie a encore des sous-catégories ; elles ne seront plus affichées pour une catégorie service.</small>
+
         <div class="flex flex-col gap-1">
             <label>Nom <span class="text-red-500">*</span></label>
             <input pInputText formControlName="name" placeholder="Ex: Clé Maison" />
@@ -118,18 +130,6 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
-            <input id="active" type="checkbox" formControlName="active" />
-            <label for="active" class="cursor-pointer">Catégorie active</label>
-        </div>
-
-        <div class="flex flex-col gap-1">
-            <div class="flex items-center gap-2">
-                <input id="isService" type="checkbox" formControlName="isService" />
-                <label for="isService" class="cursor-pointer">Catégorie de service</label>
-            </div>
-            <small class="text-surface-500">Affichée en grande carte avec sa photo dans Shop → « Créer Service » (ex : Programmation clé voiture, Ouverture de porte, Réparation serrure, Tampon).</small>
-        </div>
     </form>
 
     <ng-template pTemplate="footer">

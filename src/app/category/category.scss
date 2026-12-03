@@ -24,3 +24,16 @@
 .upload-btn:hover {
     background: var(--surface-100, #f3f4f6);
 }
+
+/* Category type: two big cards at the top of the modal */
+.cat-type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.cat-type {
+    display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+    padding: 0.9rem 0.5rem; border: 2px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+    cursor: pointer; font: inherit; color: #475569;
+    .pi { font-size: 1.6rem; }
+    strong { font-size: 1rem; }
+    small { font-size: 0.75rem; color: #64748b; }
+    &.active { border-color: #4f46e5; background: #eef2ff; color: #3730a3; box-shadow: 0 0 0 3px #c7d2fe; }
+    &.service.active { border-color: #d97706; background: #fffbeb; color: #92400e; box-shadow: 0 0 0 3px #fde68a; }
+}

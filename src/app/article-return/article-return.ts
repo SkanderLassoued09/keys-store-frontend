@@ -4,7 +4,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { combineLatest, map, Observable } from 'rxjs';
+import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
+import { DatePickerModule } from 'primeng/datepicker';
+import * as CategoryActions from '../store/category-store/category.actions';
+import * as CategorySelectors from '../store/category-store/category.selectors';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -27,7 +30,7 @@ import { ArticleReturnType } from '../store/article-return-store/article-return.
 @Component({
     selector: 'app-article-return',
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule, TagModule, TextareaModule, ToastModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule, TagModule, TextareaModule, ToastModule, DatePickerModule],
     templateUrl: './article-return.html',
     styleUrl: './article-return.scss'
 })
@@ -67,6 +70,44 @@ export class ArticleReturn implements OnInit {
     });
 
     returns$ = this.store.select(ArticleReturnSelectors.selectAllArticleReturns);
+
+    // ===== Table filters: return date (Du → Au) + category of the returned article
+    categories$ = this.store.select(CategorySelectors.selectAllCategories).pipe(map((list) => (list || []).filter((c: any) => !c.isService)));
+    filterFrom: Date | null = null;
+    filterTo: Date | null = null;
+    filterCategory: string | null = null;
+    private readonly filters$ = new BehaviorSubject<{ from: Date | null; to: Date | null; category: string | null }>({ from: null, to: null, category: null });
+    filteredReturns$ = combineLatest([this.returns$, this.filters$]).pipe(
+        map(([rows, f]) => {
+            const from = f.from ? new Date(f.from).setHours(0, 0, 0, 0) : null;
+            const to = f.to ? new Date(f.to).setHours(23, 59, 59, 999) : null;
+            return (rows || []).filter((r: any) => {
+                const t = new Date(r.returnDate ?? r.createdAt).getTime();
+                if (from !== null && t < from) return false;
+                if (to !== null && t > to) return false;
+                if (f.category) {
+                    const c = r.originalArticle?.category;
+                    const id = typeof c === 'string' ? c : c?._id;
+                    if (id !== f.category) return false;
+                }
+                return true;
+            });
+        })
+    );
+
+    applyFilters(): void {
+        this.filters$.next({ from: this.filterFrom, to: this.filterTo, category: this.filterCategory });
+    }
+
+    clearFilters(): void {
+        this.filterFrom = this.filterTo = null;
+        this.filterCategory = null;
+        this.applyFilters();
+    }
+
+    get hasFilters(): boolean {
+        return !!(this.filterFrom || this.filterTo || this.filterCategory);
+    }
     loading$ = this.store.select(ArticleReturnSelectors.selectArticleReturnLoading);
     articles$ = this.store.select(ArticleSelectors.selectAllArticles);
     // Picker label "Référence — Marque — stock N" (shop staff tell articles apart by marque).
@@ -103,6 +144,7 @@ export class ArticleReturn implements OnInit {
 
     ngOnInit(): void {
         this.store.dispatch(ArticleReturnActions.loadArticleReturns());
+        this.store.dispatch(CategoryActions.loadCategories());
         this.store.dispatch(ArticleActions.loadArticle());
         this.store.dispatch(EmployeeActions.loadEmployee());
         this.store.dispatch(OrderActions.loadOrder({}));
