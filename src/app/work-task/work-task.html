@@ -20,17 +20,12 @@
                 <div class="flex items-start justify-between gap-2">
                     <input *ngIf="editingId === task._id; else titleView" pInputText class="task-title-input" [value]="task.title" (keydown.enter)="commitTitle(task, $any($event.target).value)" (keydown.escape)="editingId = null" (blur)="commitTitle(task, $any($event.target).value)" autofocus />
                     <ng-template #titleView><strong class="task-title editable" (click)="editingId = task._id ?? null" title="Toucher pour modifier">{{ task.title }} <i class="pi pi-pencil"></i></strong></ng-template>
-                    <p-tag [value]="task.priority || 'medium'" [severity]="prioritySeverity(task.priority)" />
-                </div>
-                <p class="task-desc" *ngIf="task.description">{{ task.description }}</p>
-                <div class="task-meta">
-                    <span><i class="pi pi-user"></i> {{ displayEmployee(task.employee) }}</span>
-                    <span *ngIf="task.dueDate"><i class="pi pi-calendar"></i> {{ task.dueDate | date: 'dd/MM/yy' }}</span>
                 </div>
                 <div class="task-actions">
+                    <span class="task-meta"><i class="pi pi-user"></i> {{ displayEmployee(task.employee) }}</span>
+                    <span class="flex-1"></span>
                     <p-button icon="pi pi-arrow-left" [text]="true" [rounded]="true" size="small" (onClick)="moveTask(task, -1)" [disabled]="!canMove(task, -1)" pTooltip="Reculer" />
                     <p-button icon="pi pi-arrow-right" [text]="true" [rounded]="true" size="small" (onClick)="moveTask(task, 1)" [disabled]="!canMove(task, 1)" pTooltip="Avancer" />
-                    <span class="flex-1"></span>
                     <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small" (onClick)="remove(task)" pTooltip="Supprimer" />
                 </div>
             </div>

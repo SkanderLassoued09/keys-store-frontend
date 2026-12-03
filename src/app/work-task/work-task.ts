@@ -109,12 +109,6 @@ export class WorkTaskPage implements OnInit {
         return `${employee.firstName ?? ''} ${employee.lastName ?? ''}`.trim() || '—';
     }
 
-    prioritySeverity(priority: string | undefined): 'danger' | 'warn' | 'secondary' {
-        if (priority === 'high') return 'danger';
-        if (priority === 'medium') return 'warn';
-        return 'secondary';
-    }
-
     private refId(value: any): string | null {
         if (!value) return null;
         if (typeof value === 'string') return value;
