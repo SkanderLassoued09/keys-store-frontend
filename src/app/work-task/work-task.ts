@@ -88,6 +88,17 @@ export class WorkTaskPage implements OnInit {
         this.store.dispatch(TaskActions.createTask({ payload: { title, status: 'TODO', priority: 'medium', employee: this.taskForm.value.employee || undefined } }));
     }
 
+    editingId: string | null = null;
+
+    // Inline title edit: Enter or leaving the field saves, Échap cancels.
+    commitTitle(task: WorkTask, value: string): void {
+        if (this.editingId !== task._id) return;
+        this.editingId = null;
+        const title = (value ?? '').trim();
+        if (!title || title === task.title || !task._id) return;
+        this.store.dispatch(TaskActions.updateTask({ id: task._id, payload: { title } }));
+    }
+
     remove(task: WorkTask): void {
         if (!task._id) return;
         confirmDelete(this.confirmationService, () => this.store.dispatch(TaskActions.deleteTask({ id: task._id as string })), `la tâche « ${task.title} »`);
