@@ -13,6 +13,7 @@ import { displayEmployee, displayWorkOrderType, WorkOrder } from '../store/order
 import * as OrderServiceSelectors from '../store/order-service-store/order.service.selectors';
 import { ArticleReturn } from '../article-return/article-return';
 import { WorkTaskPage } from '../work-task/work-task';
+import { FactureDevisDialog } from '../facture-devis/facture-devis-dialog';
 
 // PrimeNG Imports
 import { ButtonModule } from 'primeng/button';
@@ -68,7 +69,8 @@ import * as SubCategorySelectors from '../store/sub-category-store/sub-category.
         TooltipModule,
         TextareaModule,
         ArticleReturn,
-        WorkTaskPage
+        WorkTaskPage,
+        FactureDevisDialog
     ],
     providers: [MessageService, ConfirmationService],
     templateUrl: './order-service.html',
@@ -77,6 +79,9 @@ import * as SubCategorySelectors from '../store/sub-category-store/sub-category.
 export class OrderService implements OnInit {
     // LocalStorage key
     private readonly STORAGE_KEY = 'selectedArticles';
+
+    // Facture / Devis generator (document only, no sale / stock change)
+    factureDevisVisible = false;
 
     // State
     selectedType: string | null = null;

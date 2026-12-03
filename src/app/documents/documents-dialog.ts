@@ -15,8 +15,9 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { API_CONFIG } from 'src/api.config';
+import { printInvoice } from '../facture-devis/invoice-print';
 
-export type DocumentType = 'BL' | 'BC' | 'FACTURE';
+export type DocumentType = 'BL' | 'BC' | 'FACTURE' | 'DEVIS';
 
 export interface TrackedDocument {
     _id: string;
@@ -28,6 +29,7 @@ export interface TrackedDocument {
     fileName?: string;
     fileData?: string;
     hasFile?: boolean;
+    content?: any;
 }
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -90,6 +92,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
                         <td>{{ doc.amount != null ? (doc.amount | number: '1.3-3') + ' TND' : '-' }}</td>
                         <td>{{ doc.notes || '-' }}</td>
                         <td>
+                            <p-button *ngIf="doc.content" icon="pi pi-print" [text]="true" [rounded]="true" (click)="reprint(doc)" title="Réimprimer" />
                             <p-button *ngIf="doc.hasFile" icon="pi pi-download" [text]="true" [rounded]="true" (click)="download(doc)" [attr.title]="doc.fileName || 'Télécharger'" />
                             <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (click)="remove(doc)" title="Supprimer" />
                         </td>
@@ -141,7 +144,7 @@ export class DocumentsDialog implements OnChanges {
     }
 
     typeLabel(type: DocumentType): string {
-        return type === 'FACTURE' ? 'Facture' : type;
+        return type === 'FACTURE' ? 'Facture' : type === 'DEVIS' ? 'Devis' : type;
     }
 
     load(): void {
@@ -215,6 +218,10 @@ export class DocumentsDialog implements OnChanges {
             },
             error: (err) => this.toastError(err)
         });
+    }
+
+    reprint(doc: TrackedDocument): void {
+        printInvoice({ ...doc.content, number: doc.number, date: doc.date });
     }
 
     remove(doc: TrackedDocument): void {

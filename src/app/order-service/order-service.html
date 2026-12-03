@@ -6,6 +6,7 @@
     </div>
 
     <div class="header-actions flex flex-wrap items-center gap-2 sm:gap-3">
+        <p-button label="Facture / Devis" icon="pi pi-file-pdf" severity="danger" (onClick)="factureDevisVisible = true" />
         <p-button label="Tableau des tâches" icon="pi pi-check-square" severity="info" [outlined]="true" (onClick)="taskBoardVisible = true" />
         <p-button label="Retours" icon="pi pi-undo" severity="warn" (onClick)="returnsVisible = true" />
         <p-button label="Déconnexion" icon="pi pi-sign-out" severity="secondary" [text]="true" (onClick)="logout()" />
@@ -316,3 +317,5 @@
 
 <p-toast />
 <p-confirmDialog />
+
+<app-facture-devis-dialog [(visible)]="factureDevisVisible" />

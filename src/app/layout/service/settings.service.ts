@@ -6,6 +6,8 @@ import { API_CONFIG } from 'src/api.config';
 export interface AppSettings {
     serviceCommissionPercent: number;
     articleCommissionPercent: number;
+    /** Shop matricule fiscal printed on Factures / Devis. */
+    shopMf?: string;
 }
 
 @Injectable({ providedIn: 'root' })

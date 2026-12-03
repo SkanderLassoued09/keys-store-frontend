@@ -27,6 +27,12 @@
                 <small class="error-message" *ngIf="settingsForm.get('serviceCommissionPercent')?.invalid && settingsForm.get('serviceCommissionPercent')?.touched"> La commission globale est obligatoire </small>
             </div>
 
+            <div class="form-field">
+                <label for="shopMf">Matricule fiscal de la boutique (MF)</label>
+                <input pInputText id="shopMf" formControlName="shopMf" placeholder="XXXXXXX" class="w-full" />
+                <small>Imprimé sur les factures et devis.</small>
+            </div>
+
             <div class="settings-preview">
                 <span>Ce pourcentage sera utilisé par le backend pour calculer la prime de chaque service.</span>
             </div>

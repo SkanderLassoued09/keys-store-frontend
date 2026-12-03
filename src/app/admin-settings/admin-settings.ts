@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 
 import * as SettingsActions from '../store/settings-store/settings.actions';
@@ -18,6 +19,7 @@ import * as SettingsSelectors from '../store/settings-store/settings.selectors';
         ReactiveFormsModule,
         ButtonModule,
         InputNumberModule,
+        InputTextModule,
         ToastModule
     ],
     templateUrl: './admin-settings.html',
@@ -31,7 +33,8 @@ export class AdminSettings implements OnInit {
         serviceCommissionPercent: new FormControl<number | null>(
             0,
             [Validators.required, Validators.min(0)]
-        )
+        ),
+        shopMf: new FormControl<string>('', { nonNullable: true })
     });
 
     readonly loading$ = this.store.select(
@@ -57,7 +60,8 @@ export class AdminSettings implements OnInit {
                     {
                         serviceCommissionPercent: Number(
                             settings.serviceCommissionPercent ?? 0
-                        )
+                        ),
+                        shopMf: settings.shopMf ?? ''
                     },
                     { emitEvent: false }
                 );
@@ -76,7 +80,8 @@ export class AdminSettings implements OnInit {
                 settings: {
                     serviceCommissionPercent: Number(
                         this.settingsForm.controls.serviceCommissionPercent.value ?? 0
-                    )
+                    ),
+                    shopMf: this.settingsForm.controls.shopMf.value.trim()
                 }
             })
         );
