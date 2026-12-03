@@ -1,22 +1,11 @@
 <p-toast />
 
-<p-toolbar class="mb-4">
-    <ng-template #start>
-        <h2 class="text-xl font-semibold m-0">Tâches</h2>
-    </ng-template>
-    <ng-template #end>
-        <p-button label="Nouvelle tâche" icon="pi pi-plus" (onClick)="openNew()" />
-    </ng-template>
-</p-toolbar>
-
-<!-- Filters: search + employee -->
-<div class="flex flex-col md:flex-row gap-3 mb-4">
-    <p-iconfield iconPosition="left">
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText [(ngModel)]="searchTerm" placeholder="Rechercher par titre..." />
-    </p-iconfield>
-    <p-select [(ngModel)]="filterEmployee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Filtrer par employé" [showClear]="true" appendTo="body" />
-</div>
+<!-- Inline quick add: title + employee, status is always "À faire" -->
+<form class="quick-add" [formGroup]="taskForm" (ngSubmit)="save()">
+    <input pInputText formControlName="title" placeholder="Nouvelle tâche…" class="quick-add-title" />
+    <p-select formControlName="employee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Employé" [showClear]="true" appendTo="body" class="quick-add-emp" />
+    <p-button type="submit" label="Ajouter" icon="pi pi-plus" [disabled]="taskForm.invalid || (saving$ | async) || false" [loading]="(saving$ | async) || false" />
+</form>
 
 <!-- Kanban board -->
 <div class="kanban-board">
@@ -41,7 +30,6 @@
                     <p-button icon="pi pi-arrow-left" [text]="true" [rounded]="true" size="small" (onClick)="moveTask(task, -1)" [disabled]="!canMove(task, -1)" pTooltip="Reculer" />
                     <p-button icon="pi pi-arrow-right" [text]="true" [rounded]="true" size="small" (onClick)="moveTask(task, 1)" [disabled]="!canMove(task, 1)" pTooltip="Avancer" />
                     <span class="flex-1"></span>
-                    <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="info" size="small" (onClick)="openEdit(task)" pTooltip="Modifier" />
                     <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small" (onClick)="remove(task)" pTooltip="Supprimer" />
                 </div>
             </div>
@@ -50,44 +38,5 @@
         </div>
     </div>
 </div>
-
-<p-dialog [(visible)]="dialogVisible" [modal]="true" [closable]="true" [style]="{ width: '560px' }" [header]="isEditMode ? 'Modifier la tâche' : 'Nouvelle tâche'">
-    <form [formGroup]="taskForm" class="flex flex-col gap-4" (ngSubmit)="save()">
-        <div class="flex flex-col gap-1">
-            <label>Titre <span class="text-red-500">*</span></label>
-            <input pInputText formControlName="title" placeholder="Ex: Réparer la machine X" />
-            <small class="text-red-500" *ngIf="taskForm.get('title')?.invalid && taskForm.get('title')?.touched">Le titre est obligatoire.</small>
-        </div>
-        <div class="flex flex-col gap-1">
-            <label>Description</label>
-            <textarea pInputTextarea formControlName="description" rows="2"></textarea>
-        </div>
-        <div class="flex flex-col md:flex-row gap-3">
-            <div class="flex flex-col gap-1 flex-1">
-                <label>Statut</label>
-                <p-select formControlName="status" [options]="statusOptions" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
-            <div class="flex flex-col gap-1 flex-1">
-                <label>Priorité</label>
-                <p-select formControlName="priority" [options]="priorityOptions" optionLabel="label" optionValue="value" appendTo="body" />
-            </div>
-        </div>
-        <div class="flex flex-col md:flex-row gap-3">
-            <div class="flex flex-col gap-1 flex-1">
-                <label>Assigné à</label>
-                <p-select formControlName="employee" [options]="(employees$ | async) || []" optionLabel="name" optionValue="id" placeholder="Employé" [filter]="true" [showClear]="true" appendTo="body" />
-            </div>
-            <div class="flex flex-col gap-1 flex-1">
-                <label>Échéance</label>
-                <p-datepicker formControlName="dueDate" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" />
-            </div>
-        </div>
-    </form>
-
-    <ng-template pTemplate="footer">
-        <p-button label="Annuler" icon="pi pi-times" severity="secondary" [text]="true" (onClick)="closeDialog()" />
-        <p-button label="Enregistrer" icon="pi pi-check" (onClick)="save()" [disabled]="taskForm.invalid || (saving$ | async) || false" [loading]="(saving$ | async) || false" />
-    </ng-template>
-</p-dialog>
 
 <p-confirmDialog [style]="{ width: '450px' }" />

@@ -53,7 +53,7 @@
 
         <!-- ARTICLES (image card grid) -->
         <p-card class="articles-card">
-            <div class="table-header">
+            <div class="table-header search-right">
                 <input pInputText placeholder="Rechercher (réf, marque)..." [ngModel]="articleSearch" (ngModelChange)="onPosSearch($event)" />
             </div>
 
@@ -256,19 +256,39 @@
 
         <div class="dialog-section">
             <label class="dialog-label"> Employé <span class="required">*</span> </label>
-            <p-select formControlName="employee" [options]="(employee$ | async) || []" optionLabel="name" optionValue="id" placeholder="Sélectionner un employé" [filter]="true" appendTo="body" class="w-full" />
+            <div class="emp-grid">
+                <button type="button" *ngFor="let emp of (employee$ | async) || []" class="emp-card" [class.active]="selectedServiceForm.get('employee')?.value === emp.id" (click)="pickServiceEmployee(emp.id)">
+                    <span class="emp-card-photo">
+                        <img *ngIf="emp.image; else noSvcEmpImg" [src]="emp.image" alt="" />
+                        <ng-template #noSvcEmpImg><i class="pi pi-user"></i></ng-template>
+                    </span>
+                    <span class="emp-card-name">{{ emp.name }}</span>
+                </button>
+            </div>
             <small *ngIf="selectedServiceForm.get('employee')?.invalid && selectedServiceForm.get('employee')?.touched" style="color: #ef4444"> L'employé est obligatoire </small>
         </div>
 
         <div class="service-price-row">
             <div class="dialog-section">
-                <label class="dialog-label"> Prix unitaire (TND) <span class="required">*</span> </label>
-                <p-inputNumber formControlName="price" mode="currency" currency="TND" locale="fr-TN" [min]="0" styleClass="w-full" />
+                <label class="dialog-label"> Prix (DT) <span class="required">*</span> </label>
+                <div class="qty-card">
+                    <div class="qty-row">
+                        <button type="button" class="qty-btn" (click)="stepServiceField('price', -1, 0)" [disabled]="(selectedServiceForm.get('price')?.value || 0) <= 0" aria-label="Moins"><i class="pi pi-minus"></i></button>
+                        <input class="qty-value" type="number" inputmode="decimal" min="0" step="0.5" formControlName="price" placeholder="0" (focus)="$any($event.target).select()" aria-label="Prix" />
+                        <button type="button" class="qty-btn" (click)="stepServiceField('price', 1, 0)" aria-label="Plus"><i class="pi pi-plus"></i></button>
+                    </div>
+                </div>
                 <small *ngIf="selectedServiceForm.get('price')?.invalid && selectedServiceForm.get('price')?.touched" style="color: #ef4444"> Le prix est obligatoire </small>
             </div>
             <div class="dialog-section">
-                <label class="dialog-label"> Quantité <span class="required">*</span> </label>
-                <p-inputNumber formControlName="quantity" [min]="1" [showButtons]="true" buttonLayout="horizontal" styleClass="w-full" />
+                <label class="dialog-label"> Qté <span class="required">*</span> </label>
+                <div class="qty-card">
+                    <div class="qty-row">
+                        <button type="button" class="qty-btn" (click)="stepServiceField('quantity', -1, 1)" [disabled]="(selectedServiceForm.get('quantity')?.value || 1) <= 1" aria-label="Moins"><i class="pi pi-minus"></i></button>
+                        <input class="qty-value" type="number" inputmode="numeric" min="1" formControlName="quantity" (focus)="$any($event.target).select()" aria-label="Quantité" />
+                        <button type="button" class="qty-btn" (click)="stepServiceField('quantity', 1, 1)" aria-label="Plus"><i class="pi pi-plus"></i></button>
+                    </div>
+                </div>
             </div>
         </div>
 

@@ -8,16 +8,10 @@ import { Store } from '@ngrx/store';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { DatePickerModule } from 'primeng/datepicker';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
-import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
-import { ToolbarModule } from 'primeng/toolbar';
 import { WorkTask, WorkTaskStatus } from '@/layout/service/work-task.service';
 import * as EmployeeActions from '../store/employee-store/emloyee.actions';
 import * as EmployeeSelectors from '../store/employee-store/employee.selectors';
@@ -27,7 +21,7 @@ import * as TaskSelectors from '../store/work-task-store/work-task.selectors';
 @Component({
     selector: 'app-work-task',
     standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, TagModule, TextareaModule, ToastModule, ToolbarModule, DatePickerModule, ConfirmDialogModule, IconFieldModule, InputIconModule],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, ToastModule, ConfirmDialogModule],
     providers: [ConfirmationService],
     templateUrl: './work-task.html',
     styleUrl: './work-task.scss'
@@ -46,34 +40,14 @@ export class WorkTaskPage implements OnInit {
         { status: 'CANCELLED', label: 'Annulé' }
     ];
 
-    readonly statusOptions = this.columns.map((c) => ({ label: c.label, value: c.status }));
-    readonly priorityOptions = [
-        { label: 'Basse', value: 'low' },
-        { label: 'Moyenne', value: 'medium' },
-        { label: 'Haute', value: 'high' }
-    ];
-
     allTasks: WorkTask[] = [];
     loading$ = this.store.select(TaskSelectors.selectTaskLoading);
     saving$ = this.store.select(TaskSelectors.selectTaskSaving);
     employees$ = this.store.select(EmployeeSelectors.selectEmployeeDropdown);
 
-    // Filters
-    searchTerm = '';
-    filterEmployee: string | null = null;
-
-    // Dialog
-    dialogVisible = false;
-    isEditMode = false;
-    currentId: string | null = null;
-
     taskForm = new FormGroup({
         title: new FormControl('', Validators.required),
-        description: new FormControl(''),
-        status: new FormControl<WorkTaskStatus>('TODO', Validators.required),
-        priority: new FormControl('medium'),
-        employee: new FormControl<string | null>(null),
-        dueDate: new FormControl<Date | null>(null)
+        employee: new FormControl<string | null>(null)
     });
 
     ngOnInit(): void {
@@ -85,18 +59,11 @@ export class WorkTaskPage implements OnInit {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((tasks) => (this.allTasks = tasks));
 
-        this.actions$.pipe(ofType(TaskActions.createTaskSuccess, TaskActions.updateTaskSuccess), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.closeDialog());
+        this.actions$.pipe(ofType(TaskActions.createTaskSuccess), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.taskForm.reset({ title: '', employee: this.taskForm.value.employee ?? null }));
     }
 
-    // Tasks in a column after applying search + employee filter.
     tasksFor(status: WorkTaskStatus): WorkTask[] {
-        const term = this.searchTerm.trim().toLowerCase();
-        return this.allTasks.filter((t) => {
-            if (t.status !== status) return false;
-            if (this.filterEmployee && this.refId(t.employee) !== this.filterEmployee) return false;
-            if (term && !(t.title || '').toLowerCase().includes(term)) return false;
-            return true;
-        });
+        return this.allTasks.filter((t) => t.status === status);
     }
 
     // Move a card one column left/right through the status order.
@@ -114,50 +81,11 @@ export class WorkTaskPage implements OnInit {
         return !!order[idx + direction];
     }
 
-    openNew(status: WorkTaskStatus = 'TODO'): void {
-        this.isEditMode = false;
-        this.currentId = null;
-        this.taskForm.reset({ title: '', description: '', status, priority: 'medium', employee: null, dueDate: null });
-        this.dialogVisible = true;
-    }
-
-    openEdit(task: WorkTask): void {
-        this.isEditMode = true;
-        this.currentId = task._id ?? null;
-        this.taskForm.reset({
-            title: task.title,
-            description: task.description ?? '',
-            status: task.status,
-            priority: task.priority ?? 'medium',
-            employee: this.refId(task.employee),
-            dueDate: task.dueDate ? new Date(task.dueDate) : null
-        });
-        this.dialogVisible = true;
-    }
-
-    closeDialog(): void {
-        this.dialogVisible = false;
-        this.isEditMode = false;
-        this.currentId = null;
-    }
-
     save(): void {
         this.taskForm.markAllAsTouched();
-        if (this.taskForm.invalid) return;
-        const v = this.taskForm.value;
-        const payload = {
-            title: v.title ?? '',
-            description: v.description ?? '',
-            status: v.status as WorkTaskStatus,
-            priority: v.priority ?? 'medium',
-            employee: v.employee || undefined,
-            dueDate: v.dueDate ? new Date(v.dueDate).toISOString() : undefined
-        };
-        if (this.isEditMode && this.currentId) {
-            this.store.dispatch(TaskActions.updateTask({ id: this.currentId, payload }));
-        } else {
-            this.store.dispatch(TaskActions.createTask({ payload }));
-        }
+        const title = (this.taskForm.value.title ?? '').trim();
+        if (!title) return;
+        this.store.dispatch(TaskActions.createTask({ payload: { title, status: 'TODO', priority: 'medium', employee: this.taskForm.value.employee || undefined } }));
     }
 
     remove(task: WorkTask): void {

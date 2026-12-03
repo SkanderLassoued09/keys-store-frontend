@@ -494,6 +494,18 @@ export class OrderService implements OnInit {
         ctrl?.markAsTouched();
     }
 
+    pickServiceEmployee(id: string): void {
+        const ctrl = this.selectedServiceForm.get('employee');
+        ctrl?.setValue(id);
+        ctrl?.markAsTouched();
+    }
+
+    stepServiceField(field: 'price' | 'quantity', delta: number, min: number): void {
+        const ctrl = this.selectedServiceForm.get(field);
+        ctrl?.setValue(Math.max(min, Math.round((Number(ctrl.value) || 0) + delta)));
+        ctrl?.markAsTouched();
+    }
+
     stepQuantity(delta: number): void {
         const ctrl = this.selectedArticleForm.get('quantity');
         const max = Number(this.articleSelectedForModal?.shopQuantity ?? 0);
