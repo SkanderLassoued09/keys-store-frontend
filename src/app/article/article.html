@@ -1,6 +1,7 @@
 <p-toolbar class="mb-6">
     <ng-template #start>
         <p-button label="New" icon="pi pi-plus" class="mr-2" (onClick)="openNew()" />
+        <p-button label="Transfert vers magasin" icon="pi pi-arrow-right" severity="success" class="mr-2" (onClick)="bulkTransferVisible = true" />
         <p-button label="Historique des transferts" icon="pi pi-history" severity="secondary" outlined (onClick)="openHistoryDialog()" />
     </ng-template>
 
@@ -313,6 +314,9 @@
         </div>
     </ng-template>
 </p-dialog>
+
+<!-- ===== BULK TRANSFER (several articles at once) ===== -->
+<app-bulk-transfer-dialog [(visible)]="bulkTransferVisible" [articles]="article$ | async" (done)="onBulkTransferDone($event)" />
 
 <!-- ===== TRANSFER DIALOG ===== -->
 <p-dialog [(visible)]="transferDialog" [style]="{ width: '560px' }" header="Transférer vers magasin" [modal]="true" [closable]="true" [draggable]="false" [resizable]="false" styleClass="transfer-dialog">

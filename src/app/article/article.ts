@@ -26,6 +26,7 @@ import { ArticleService } from '@/layout/service/article.service';
 import { parseReferences } from './reference-range';
 import * as ArticleAction from '../store/article-store/article.actions';
 import * as ArticleSelectors from '../store/article-store/article.selectors';
+import { BulkTransferDialog } from './bulk-transfer-dialog';
 import * as TransferActions from '../store/stock-transfer-store/stock-transfer.actions';
 import * as TransferSelectors from '../store/stock-transfer-store/stock-transfer.selectors';
 import * as CategoryActions from '../store/category-store/category.actions';
@@ -55,6 +56,7 @@ export interface Article {
 @Component({
     selector: 'app-article',
     imports: [
+        BulkTransferDialog,
         TableModule,
         Dialog,
         SelectModule,
@@ -489,6 +491,16 @@ export class Article {
         if (!this.transferArticle) return null;
         const qty = Number(this.transferForm.get('quantity')?.value ?? 0);
         return Number(this.transferArticle.shopQuantity ?? 0) + qty;
+    }
+
+    // ===== Bulk transfer (several articles in one confirmation) =====
+    bulkTransferVisible = false;
+
+    onBulkTransferDone(result: { ok: number; failed: string[] }) {
+        this.store.dispatch(ArticleAction.loadArticle());
+        this.store.dispatch(TransferActions.loadTransfers());
+        if (result.ok) this.messages.add({ severity: 'success', summary: 'Transfert effectué', detail: `${result.ok} article(s) transféré(s) vers le magasin` });
+        if (result.failed.length) this.messages.add({ severity: 'error', summary: 'Transfert incomplet', detail: result.failed.join(' — '), life: 8000 });
     }
 
     // ===== Transfer history =====
