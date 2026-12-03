@@ -177,7 +177,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1E293B; font-size: 12p
 table.items { width: 100%; border-collapse: collapse; }
 table.items th { background: #1E293B; color: #fff; padding: 7px 6px; font-weight: 600; text-align: right; }
 table.items td { padding: 6px; border-bottom: 1px solid #E2E8F0; text-align: right; }
-table.items .l { text-align: left; }
+table.items .l { text-align: left; white-space: pre-wrap; }
 table.items th.q, table.items td.q { text-align: center; width: 12mm; }
 table.items th.n, table.items td.n { width: 26mm; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.items tbody tr:nth-child(even) td { background: #F8FAFC; }
@@ -195,7 +195,7 @@ table.items tbody tr:nth-child(even) td { background: #F8FAFC; }
     <div class="sub">Serrurerie Générale &amp; Programmation Auto</div>
     <div><b>Adresse :</b> Carrefour La Marsa Tunis</div>
     <div><b>Tél :</b> 98 336 721 - 93 115 118</div>
-    <div><b>MF :</b> ${esc(c.shopMf?.trim() || 'XXXXXXX')}</div>
+    ${c.withTva ? `<div><b>MF :</b> ${esc(c.shopMf?.trim() || 'XXXXXXX')}</div>` : ''}
   </div>
   <div class="doc">
     <h1>${title}</h1>

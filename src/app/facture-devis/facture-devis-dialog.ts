@@ -87,10 +87,10 @@ interface ClientOption {
                 <div class="flex flex-wrap gap-2 items-end mb-2">
                     <div class="flex flex-col gap-1 grow" style="min-width: 260px">
                         <label>Article</label>
-                        <p-select [options]="articles" [(ngModel)]="pickedArticle" optionLabel="label" [filter]="true" filterBy="label" placeholder="Rechercher un article (référence, marque)…" appendTo="body" [showClear]="true" class="w-full" [virtualScroll]="articles.length > 50" [virtualScrollItemSize]="38">
+                        <p-select [options]="articles" [(ngModel)]="pickedArticle" optionLabel="label" [filter]="true" filterBy="label" placeholder="Rechercher un article (marque, référence)…" appendTo="body" [showClear]="true" class="w-full" [virtualScroll]="articles.length > 50" [virtualScrollItemSize]="38">
                             <ng-template let-a pTemplate="item">
                                 <div class="flex justify-between w-full gap-3">
-                                    <span><b>{{ a.reference }}</b> <span class="text-surface-500">{{ a.marque }}</span></span>
+                                    <span><span class="text-surface-500">{{ a.marque }}</span> <b>{{ a.reference }}</b></span>
                                     <span>{{ fmt3(a.sellingPrice) }} DT</span>
                                 </div>
                             </ng-template>
@@ -227,7 +227,7 @@ export class FactureDevisDialog implements OnChanges {
                     reference: a.reference,
                     marque: a.marque,
                     sellingPrice: Number(a.sellingPrice) || 0,
-                    label: [a.reference, a.marque].filter(Boolean).join(' — ')
+                    label: [a.marque, a.reference].filter(Boolean).join('  ')
                 }))),
             error: () => (this.loaded = false)
         });
