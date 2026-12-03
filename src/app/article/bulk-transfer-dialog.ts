@@ -23,7 +23,7 @@ interface Line {
 
 /**
  * Transfer several articles from the main inventory to the shop in one go:
- * type a quantity next to each article, then confirm once. Each line is sent
+ * add articles to a list one by one, set each quantity, then confirm once. Each line is sent
  * as a normal stock transfer (the backend checks stock atomically per line).
  */
 @Component({
@@ -32,53 +32,87 @@ interface Line {
     imports: [CommonModule, FormsModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, TableModule],
     template: `
         <p-dialog header="Transfert vers magasin" [visible]="visible" (visibleChange)="close($event)" [modal]="true" [draggable]="false" [style]="{ width: '95vw', maxWidth: '900px' }">
-            <p class="mt-0 mb-3 text-surface-500">Saisissez la quantité à envoyer au magasin pour chaque article, puis confirmez une seule fois.</p>
+            <!-- Step 1: find and add articles one by one -->
+            <h4 class="mt-0 mb-2">1. Ajouter des articles</h4>
+            <p-iconfield class="block mb-2">
+                <p-inputicon styleClass="pi pi-search" />
+                <input pInputText class="w-full" [(ngModel)]="search" placeholder="Rechercher une référence ou une marque…" />
+            </p-iconfield>
+            <ul class="pick-list">
+                <li *ngFor="let a of suggestions" (click)="add(a)">
+                    <span class="font-semibold">{{ a.reference }}</span>
+                    <span class="text-surface-500">{{ a.marque || '—' }}</span>
+                    <span class="ml-auto text-sm text-surface-500">Inventaire : {{ a.stock }}</span>
+                    <p-button icon="pi pi-plus" size="small" [rounded]="true" [text]="true" ariaLabel="Ajouter" />
+                </li>
+                <li *ngIf="!suggestions.length" class="text-surface-500 justify-center">{{ search ? 'Aucun article trouvé.' : 'Tous les articles disponibles sont déjà dans la liste.' }}</li>
+            </ul>
 
-            <div class="flex flex-wrap items-center gap-2 mb-3">
-                <p-iconfield class="flex-1">
-                    <p-inputicon styleClass="pi pi-search" />
-                    <input pInputText class="w-full" [(ngModel)]="search" placeholder="Rechercher une référence ou une marque…" />
-                </p-iconfield>
-                <p-button *ngIf="selected.length" label="Tout effacer" icon="pi pi-times" severity="secondary" [text]="true" (onClick)="clear()" />
-            </div>
-
-            <p-table [value]="filtered" [scrollable]="true" scrollHeight="50vh" dataKey="id" [rowHover]="true">
+            <!-- Step 2: set the quantity of each article in the list -->
+            <h4 class="mt-4 mb-2">2. Quantités à transférer ({{ cart.length }})</h4>
+            <p-table [value]="cart" dataKey="id">
                 <ng-template #header>
                     <tr>
                         <th>Référence</th>
                         <th>Marque</th>
                         <th class="text-right">Inventaire</th>
-                        <th class="text-right">Magasin</th>
-                        <th style="width: 12rem">Quantité à transférer</th>
+                        <th style="width: 13rem">Quantité</th>
+                        <th style="width: 3rem"></th>
                     </tr>
                 </ng-template>
                 <ng-template #body let-l>
-                    <tr [class.bg-green-50]="l.qty > 0">
+                    <tr>
                         <td class="font-semibold">{{ l.reference }}</td>
                         <td>{{ l.marque || '—' }}</td>
                         <td class="text-right">{{ l.stock }}</td>
-                        <td class="text-right">{{ l.shop }}</td>
                         <td>
                             <div class="flex items-center gap-1">
-                                <p-inputNumber [(ngModel)]="l.qty" [min]="0" [max]="l.stock" [showButtons]="true" buttonLayout="horizontal" inputStyleClass="w-14 text-center" decrementButtonClass="p-button-secondary p-button-text" incrementButtonClass="p-button-secondary p-button-text" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" />
+                                <p-inputNumber [(ngModel)]="l.qty" [min]="1" [max]="l.stock" [showButtons]="true" buttonLayout="horizontal" inputStyleClass="w-14 text-center" decrementButtonClass="p-button-secondary p-button-text" incrementButtonClass="p-button-secondary p-button-text" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" />
                                 <p-button label="Max" size="small" severity="secondary" [text]="true" (onClick)="l.qty = l.stock" />
                             </div>
                         </td>
+                        <td><p-button icon="pi pi-times" severity="danger" [text]="true" [rounded]="true" (onClick)="remove(l)" ariaLabel="Retirer" /></td>
                     </tr>
                 </ng-template>
                 <ng-template #emptymessage>
-                    <tr><td colspan="5" class="text-center text-surface-500 p-4">Aucun article en inventaire.</td></tr>
+                    <tr><td colspan="5" class="text-center text-surface-500 p-4">Aucun article ajouté. Cliquez sur un article ci-dessus pour l'ajouter.</td></tr>
                 </ng-template>
             </p-table>
 
+            <!-- Step 3: confirm everything at once -->
             <ng-template #footer>
                 <span class="mr-auto text-surface-600">
-                    <strong>{{ selected.length }}</strong> article(s), <strong>{{ totalUnits }}</strong> unité(s)
+                    <strong>{{ cart.length }}</strong> article(s), <strong>{{ totalUnits }}</strong> unité(s)
                 </span>
                 <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="close(false)" />
-                <p-button label="Confirmer le transfert" icon="pi pi-check" severity="success" [disabled]="!selected.length || saving" [loading]="saving" (onClick)="confirm()" />
+                <p-button label="Confirmer le transfert" icon="pi pi-check" severity="success" [disabled]="!cart.length || saving" [loading]="saving" (onClick)="confirm()" />
             </ng-template>
         </p-dialog>
+    `,
+    styles: `
+        .pick-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 14rem;
+            overflow-y: auto;
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            li {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                padding: 0.4rem 0.75rem;
+                cursor: pointer;
+                border-bottom: 1px solid var(--surface-border);
+                &:last-child {
+                    border-bottom: 0;
+                }
+                &:hover {
+                    background: var(--surface-hover);
+                }
+            }
+        }
     `
 })
 export class BulkTransferDialog implements OnChanges {
@@ -91,36 +125,42 @@ export class BulkTransferDialog implements OnChanges {
     /** Emits the result after confirming, so the page can reload and show a message. */
     @Output() done = new EventEmitter<{ ok: number; failed: string[] }>();
 
-    lines: Line[] = [];
+    /** Every article that has inventory stock (the pool to pick from). */
+    available: Line[] = [];
+    /** Articles added to the transfer, each with its quantity. */
+    cart: Line[] = [];
     search = '';
     saving = false;
 
     ngOnChanges(): void {
-        // Rebuild the list each time the dialog opens, from fresh stock numbers.
+        // Start a fresh, empty list each time the dialog opens, with current stock numbers.
         if (this.visible && !this.saving) {
             this.search = '';
-            this.lines = (this.articles || [])
+            this.cart = [];
+            this.available = (this.articles || [])
                 .filter((a) => Number(a.stockQuantity) > 0)
-                .map((a) => ({ id: a._id, reference: a.reference || '—', marque: a.marque || a.family || '', stock: Number(a.stockQuantity), shop: Number(a.shopQuantity || 0), qty: 0 }))
+                .map((a) => ({ id: a._id, reference: a.reference || '—', marque: a.marque || a.family || '', stock: Number(a.stockQuantity), shop: Number(a.shopQuantity || 0), qty: 1 }))
                 .sort((x, y) => x.reference.localeCompare(y.reference));
         }
     }
 
-    get filtered(): Line[] {
+    /** Articles not yet in the list that match the search (first 30). */
+    get suggestions(): Line[] {
         const t = this.search.trim().toLowerCase();
-        return t ? this.lines.filter((l) => `${l.reference} ${l.marque}`.toLowerCase().includes(t)) : this.lines;
-    }
-
-    get selected(): Line[] {
-        return this.lines.filter((l) => l.qty > 0);
+        return this.available.filter((l) => !this.cart.includes(l) && (!t || `${l.reference} ${l.marque}`.toLowerCase().includes(t))).slice(0, 30);
     }
 
     get totalUnits(): number {
-        return this.selected.reduce((s, l) => s + l.qty, 0);
+        return this.cart.reduce((s, l) => s + (l.qty || 0), 0);
     }
 
-    clear(): void {
-        this.lines.forEach((l) => (l.qty = 0));
+    add(l: Line): void {
+        l.qty = 1;
+        this.cart = [...this.cart, l];
+    }
+
+    remove(l: Line): void {
+        this.cart = this.cart.filter((x) => x !== l);
     }
 
     close(visible: boolean): void {
@@ -128,7 +168,7 @@ export class BulkTransferDialog implements OnChanges {
     }
 
     confirm(): void {
-        const items = this.selected;
+        const items = this.cart.filter((l) => l.qty > 0);
         if (!items.length) return;
         this.saving = true;
         // One request after another so each stock check sees the previous result.
