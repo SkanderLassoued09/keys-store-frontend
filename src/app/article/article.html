@@ -428,7 +428,8 @@
             <button type="button" class="transfer-pack-head" (click)="togglePack(p.key)">
                 <i [class]="openPacks.has(p.key) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
                 <i class="pi pi-truck text-green-600"></i>
-                <strong>{{ p.byDay ? (p.date | date: 'dd/MM/yyyy') : (p.date | date: 'dd/MM/yyyy HH:mm') }}</strong>
+                <strong>{{ packDate(p) }}</strong>
+                <span class="pack-when">{{ packAgo(p) }}</span>
                 <span class="text-surface-500 text-sm" *ngIf="p.byDay">(transferts du jour)</span>
                 <span class="ml-auto text-sm"><strong>{{ p.rows.length }}</strong> article(s) · <strong>{{ p.units }}</strong> unité(s)</span>
             </button>

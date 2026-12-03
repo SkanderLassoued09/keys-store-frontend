@@ -525,6 +525,27 @@ export class Article {
     transferPacks$: Observable<TransferPack[]> | undefined;
     openPacks = new Set<string>();
 
+    // e.g. "Mercredi 3 décembre 2026 à 14:32" (day only for older, day-grouped transfers).
+    packDate(p: TransferPack): string {
+        const d = new Date(p.date);
+        const day = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        const label = day.charAt(0).toUpperCase() + day.slice(1);
+        return p.byDay ? label : `${label} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    // "Aujourd'hui", "Hier", "Il y a 5 jours", "Il y a 3 semaines", "Il y a 2 mois"...
+    packAgo(p: TransferPack): string {
+        const d = new Date(p.date);
+        const today = new Date();
+        const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+        if (days <= 0) return "Aujourd'hui";
+        if (days === 1) return 'Hier';
+        if (days < 7) return `Il y a ${days} jours`;
+        if (days < 30) return `Il y a ${Math.floor(days / 7)} semaine(s)`;
+        if (days < 365) return `Il y a ${Math.floor(days / 30)} mois`;
+        return `Il y a ${Math.floor(days / 365)} an(s)`;
+    }
+
     togglePack(key: string) {
         if (this.openPacks.has(key)) this.openPacks.delete(key);
         else this.openPacks.add(key);
