@@ -73,7 +73,7 @@
             <td>{{ item.stockQuantity }}</td>
             <td>
                 <span style="margin-right: 0.4rem">{{ item.shopQuantity }}</span>
-                <p-tag *ngIf="isShopLow(item.shopQuantity)" value="Stock magasin faible" severity="warn" />
+                
             </td>
             <td>{{ displayClassification(item) }}</td>
             <td>
@@ -160,9 +160,9 @@
 
         <!-- 🔹 Pricing -->
         <div class="form-section">
-            <label class="section-label">{{ isBatch ? 'Prix par défaut' : 'Prix' }}</label>
+            <label class="section-label">{{ isBatch ? 'Prix et quantités par article' : 'Prix' }}</label>
 
-            <div class="form-row">
+            <div class="form-row" *ngIf="!isBatch">
                 <div class="form-field">
                     <label for="purchasePrice">Prix d'achat <span class="required">*</span></label>
                     <p-inputNumber id="purchasePrice" formControlName="purchasePrice" mode="currency" currency="TND" locale="fr-TN" [minFractionDigits]="2" placeholder="0.00"> </p-inputNumber>
@@ -185,8 +185,8 @@
             <!-- Series: own prices per reference (empty = default price above) -->
             <div class="batch-prices" *ngIf="isBatch">
                 <div class="flex items-center justify-between mb-2">
-                    <small class="text-surface-500">Prix et quantités par référence (vide = valeur par défaut)</small>
-                    <p-button label="Appliquer les valeurs par défaut à toutes" size="small" severity="secondary" [text]="true" (onClick)="applyDefaultPricesToBatch()" />
+                    <small class="text-surface-500">Prix obligatoires pour chaque référence ; quantité vide = 0</small>
+                    <p-button label="Recopier la 1re ligne dans les cases vides" size="small" severity="secondary" [text]="true" (onClick)="fillBatchFromFirst()" />
                 </div>
                 <table class="batch-table">
                     <thead>
@@ -210,7 +210,6 @@
                                     [min]="0"
                                     [minFractionDigits]="0"
                                     [maxFractionDigits]="3"
-                                    [placeholder]="(articleForm.get('purchasePrice')?.value ?? '') + ''"
                                     inputStyleClass="w-full"
                                 />
                             </td>
@@ -221,15 +220,14 @@
                                     [min]="0"
                                     [minFractionDigits]="0"
                                     [maxFractionDigits]="3"
-                                    [placeholder]="(articleForm.get('sellingPrice')?.value ?? '') + ''"
                                     inputStyleClass="w-full"
                                 />
                             </td>
                             <td>
-                                <p-inputNumber [(ngModel)]="row.stockQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" [placeholder]="(articleForm.get('stockQuantity')?.value ?? 0) + ''" inputStyleClass="w-full" />
+                                <p-inputNumber [(ngModel)]="row.stockQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" placeholder="0" inputStyleClass="w-full" />
                             </td>
                             <td>
-                                <p-inputNumber [(ngModel)]="row.shopQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" [placeholder]="(articleForm.get('shopQuantity')?.value ?? 0) + ''" inputStyleClass="w-full" />
+                                <p-inputNumber [(ngModel)]="row.shopQuantity" [ngModelOptions]="{ standalone: true }" [min]="0" placeholder="0" inputStyleClass="w-full" />
                             </td>
                         </tr>
                     </tbody>
@@ -237,14 +235,14 @@
             </div>
 
             <!-- Profit Margin -->
-            <div class="profit-indicator" *ngIf="calculateMargin() !== null">
+            <div class="profit-indicator" *ngIf="!isBatch && calculateMargin() !== null">
                 <span class="profit-label">Marge bénéficiaire:</span>
                 <span class="profit-value" [ngClass]="getMarginClass()"> +{{ calculateMargin() }}% </span>
             </div>
         </div>
 
-        <!-- 🔹 Stock -->
-        <div class="form-section">
+        <!-- 🔹 Stock (single article only; the table holds them in multiple mode) -->
+        <div class="form-section" *ngIf="!isBatch">
             <label class="section-label">{{ isBatch ? 'Quantités par défaut' : 'Quantités' }}</label>
 
             <div class="form-row">
@@ -279,29 +277,6 @@
                         Article vedette (apparaît dans l'accès rapide d'ordre-service)
                     </label>
                 </div>
-            </div>
-        </div>
-
-        <!-- 🔹 Commission flow strip -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mt-2 px-3 py-2 rounded-lg border border-surface-200 bg-surface-50 text-xs text-surface-600">
-            <div class="flex items-center gap-2">
-                <i class="pi pi-check-circle text-green-600"></i>
-                <span>Article vendu</span>
-            </div>
-            <i class="pi pi-arrow-right text-surface-400"></i>
-            <div class="flex items-center gap-2">
-                <i class="pi pi-percentage text-indigo-600"></i>
-                <span>Pourcentage appliqué</span>
-            </div>
-            <i class="pi pi-arrow-right text-surface-400"></i>
-            <div class="flex items-center gap-2">
-                <i class="pi pi-wallet text-amber-600"></i>
-                <span>Prime calculée</span>
-            </div>
-            <i class="pi pi-arrow-right text-surface-400"></i>
-            <div class="flex items-center gap-2">
-                <i class="pi pi-chart-bar text-blue-600"></i>
-                <span>Tableau de bord</span>
             </div>
         </div>
     </form>

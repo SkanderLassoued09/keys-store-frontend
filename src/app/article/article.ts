@@ -175,15 +175,6 @@ export class Article {
         this.batchRows = refs.map((reference) => old.get(reference.toLowerCase()) ?? { reference, purchasePrice: null, sellingPrice: null, stockQuantity: null, shopQuantity: null });
     }
 
-    /** Copy the default prices onto every row of the batch. */
-    applyDefaultPricesToBatch(): void {
-        const p = this.articleForm.get('purchasePrice')?.value as number | null;
-        const s = this.articleForm.get('sellingPrice')?.value as number | null;
-        const sq = this.articleForm.get('stockQuantity')?.value as number | null;
-        const mq = this.articleForm.get('shopQuantity')?.value as number | null;
-        this.batchRows = this.batchRows.map((r) => ({ ...r, purchasePrice: p, sellingPrice: s, stockQuantity: sq, shopQuantity: mq }));
-    }
-
     /** Existing brands, for the Marque suggestions. */
     get marques(): string[] {
         const set = new Map<string, string>();
@@ -194,9 +185,28 @@ export class Article {
         return [...set.values()].sort((a, b) => a.localeCompare(b));
     }
 
+    // In multiple-articles mode the table is the only source of prices and
+    // quantities (the single-item inputs are hidden).
     rowPrice(row: BatchRow, key: 'purchasePrice' | 'sellingPrice' | 'stockQuantity' | 'shopQuantity'): number | null {
         const v = row[key];
-        return v === null || v === undefined ? ((this.articleForm.get(key)?.value as number | null) ?? null) : v;
+        return v === null || v === undefined ? null : v;
+    }
+
+    /** Copy the first row's prices and quantities onto the empty cells of the others. */
+    fillBatchFromFirst(): void {
+        const first = this.batchRows[0];
+        if (!first) return;
+        this.batchRows = this.batchRows.map((r, i) =>
+            i === 0
+                ? r
+                : {
+                      ...r,
+                      purchasePrice: r.purchasePrice ?? first.purchasePrice,
+                      sellingPrice: r.sellingPrice ?? first.sellingPrice,
+                      stockQuantity: r.stockQuantity ?? first.stockQuantity,
+                      shopQuantity: r.shopQuantity ?? first.shopQuantity
+                  }
+        );
     }
 
 
@@ -353,7 +363,11 @@ export class Article {
     saveArticle() {
         this.submitted = true;
 
-        if (this.articleForm.invalid) {
+        // Multiple-articles mode: prices/quantities come only from the table,
+        // so the hidden single-item price fields don't block the form.
+        const priceKeys = ['purchasePrice', 'sellingPrice'];
+        const invalid = Object.entries(this.articleForm.controls).some(([k, c]) => c.invalid && !(this.isBatch && !this.isEditMode && priceKeys.includes(k)));
+        if (invalid) {
             return;
         }
         const range = this.rangeResult;
