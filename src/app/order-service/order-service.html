@@ -283,7 +283,7 @@
             </div>
             <div class="dialog-section">
                 <label class="dialog-label"> Qté <span class="required">*</span> </label>
-                <div class="qty-card compact">
+                <div class="qty-card compact qty-small">
                     <div class="qty-row">
                         <button type="button" class="qty-btn" (click)="stepServiceField('quantity', -1, 1)" [disabled]="(selectedServiceForm.get('quantity')?.value || 1) <= 1" aria-label="Moins"><i class="pi pi-minus"></i></button>
                         <input class="qty-value" type="number" inputmode="numeric" min="1" formControlName="quantity" (focus)="$any($event.target).select()" aria-label="Quantité" />
