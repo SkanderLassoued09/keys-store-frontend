@@ -85,7 +85,7 @@ export class AuthService {
     // Registration tablet, owners → admin shell.
     homePath(): string {
         const role = this.getRole();
-        if (role === 'employee') return '/order-service';
+        if (role === 'employee') return '/interface-hanout';
         if (role === 'registrar') return '/registration';
         return '/';
     }

@@ -29,8 +29,9 @@ export const appRoutes: Routes = [
     // Login (public) + the shared operational Shop (any authenticated user).
     { path: 'login', component: LoginPage },
     { path: 'shop/login', component: LoginPage, data: { shop: true } },
-    { path: 'shop', pathMatch: 'full', redirectTo: 'order-service' },
-    { path: 'order-service', component: OrderService, canActivate: [shopGuard] },
+    { path: 'shop', pathMatch: 'full', redirectTo: 'interface-hanout' },
+    { path: 'order-service', pathMatch: 'full', redirectTo: 'interface-hanout' },
+    { path: 'interface-hanout', component: OrderService, canActivate: [shopGuard] },
     // ID Registration tablet ('registrar' role only), fully separate interface.
     { path: 'registration/login', component: LoginPage, data: { registration: true } },
     { path: 'registration', canActivate: [registrarGuard], loadComponent: () => import('./app/registration/registration-page').then((m) => m.RegistrationPage) },

@@ -46,8 +46,8 @@ export class LoginPage {
                 // POS, admin accounts to the admin shell (following a redirect only
                 // if it stays inside the admin interface).
                 const redirect = this.route.snapshot.queryParamMap.get('redirect');
-                const adminRedirect = redirect && redirect.startsWith('/') && !/^\/(login|shop|order-service|registration)/.test(redirect) ? redirect : '/';
-                const target = res.user.role === 'admin' ? adminRedirect : res.user.role === 'registrar' ? '/registration' : '/order-service';
+                const adminRedirect = redirect && redirect.startsWith('/') && !/^\/(login|shop|order-service|interface-hanout|registration)/.test(redirect) ? redirect : '/';
+                const target = res.user.role === 'admin' ? adminRedirect : res.user.role === 'registrar' ? '/registration' : '/interface-hanout';
                 this.router.navigateByUrl(target);
             },
             error: (err: HttpErrorResponse) => {
