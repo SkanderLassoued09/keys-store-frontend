@@ -1144,7 +1144,7 @@ tr.row-highlighted {
 
 .service-price-row {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
     gap: 0.75rem;
 }
 
@@ -1167,11 +1167,17 @@ tr.row-highlighted {
     .qty-value { font-size: 19px; height: 40px; padding: 0 0.25rem; min-width: 0; }
 }
 
-/* Service modal: smaller Qté stepper */
+/* Service modal: Prix 60% / Qté 40% */
+.service-price-row > .dialog-section { min-width: 0; }
+.qty-card.compact {
+    box-sizing: border-box;
+    width: 100%;
+    overflow: hidden;
+    .qty-row { min-width: 0; }
+}
 .qty-card.compact.qty-small {
-    width: 150px;
-    padding: 0.3rem 0.4rem;
-    .qty-row { gap: 0.25rem; }
-    .qty-btn { width: 32px; height: 32px; min-width: 32px; border-radius: 8px; font-size: 0.8rem; }
-    .qty-value { font-size: 16px; height: 32px; width: 100%; }
+    padding: 0.4rem 0.4rem;
+    .qty-row { gap: 0.3rem; }
+    .qty-btn { width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px; border-radius: 10px; font-size: 0.9rem; }
+    .qty-value { flex: 1 1 auto; min-width: 52px; width: 100%; height: 40px; font-size: 18px; font-weight: 700; text-align: center; padding: 0; }
 }
