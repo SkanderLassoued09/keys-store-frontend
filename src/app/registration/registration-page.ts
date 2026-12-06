@@ -157,6 +157,13 @@ export class RegistrationPage implements OnInit {
         return r.plateType === 'TUNISIE' ? `${r.plateLeft} تونس ${r.plateRight}` : r.plateOther || '';
     }
 
+    /** Left / right digits of a Tunisian plate (fields, or parsed from a "123 تونس 4567" string); null for "Autre". */
+    plateParts(r: KeyRecord): { left: string; right: string } | null {
+        if (r.plateType === 'TUNISIE' && (r.plateLeft || r.plateRight)) return { left: r.plateLeft || '', right: r.plateRight || '' };
+        const m = /(\d{1,4})\s*تونس\s*(\d{1,4})/.exec(r.plateOther || '');
+        return m ? { left: m[1], right: m[2] } : null;
+    }
+
     get plateValid(): boolean {
         return this.plateType === 'TUNISIE' ? /^\d{1,3}$/.test(this.plateLeft) && /^\d{1,4}$/.test(this.plateRight) : !!this.plateOther.trim();
     }

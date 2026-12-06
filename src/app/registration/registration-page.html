@@ -120,7 +120,7 @@
                     <td>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td class="font-semibold">{{ r.fullName }}</td>
                     <td>{{ docLabel(r) }}</td>
-                    <td><span [class.plate-chip]="r.plateType === 'TUNISIE'" dir="ltr">{{ plateLabel(r) }}</span></td>
+                    <td><ng-container *ngIf="plateParts(r) as pp; else otherPlateRow"><span class="plate-badge" dir="ltr"><b>{{ pp.left }}</b><i>تونس</i><b>{{ pp.right }}</b></span></ng-container><ng-template #otherPlateRow><span class="plate-other">{{ r.plateOther }}</span></ng-template></td>
                     <td><img class="thumb sig" [src]="r.signature" alt="" /></td>
                     <td><p-button label="Voir / Imprimer" icon="pi pi-eye" [outlined]="true" (onClick)="detail = { kind: 'key', rec: r }" /></td>
                 </tr>
@@ -238,7 +238,7 @@
             <div><small>Date</small>{{ d.rec.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
             <div><small>Client</small>{{ d.rec.fullName }}</div>
             <div><small>Pièce</small>{{ docLabel(d.rec) }}</div>
-            <div *ngIf="d.kind === 'key'"><small>Matricule</small><span dir="ltr">{{ plateLabel($any(d.rec)) }}</span></div>
+            <div *ngIf="d.kind === 'key'"><small>Matricule</small><ng-container *ngIf="plateParts($any(d.rec)) as pp; else otherPlateDetail"><span class="plate-badge" dir="ltr"><b>{{ pp.left }}</b><i>تونس</i><b>{{ pp.right }}</b></span></ng-container><ng-template #otherPlateDetail><span class="plate-other">{{ $any(d.rec).plateOther }}</span></ng-template></div>
         </div>
         <div class="detail-imgs">
             <figure *ngIf="d.kind === 'stamp'"><figcaption>Document</figcaption><img [src]="$any(d.rec).documentImage" alt="" /></figure>

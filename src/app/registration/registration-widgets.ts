@@ -130,43 +130,111 @@ export class SignaturePad implements AfterViewInit, OnDestroy {
     }
 }
 
-/** Large camera / gallery button with a live thumbnail. Emits a compressed data URL. */
+/** Photo picker: "Galerie" (file picker) + "Prendre une photo" (camera). Emits a compressed data URL. */
 @Component({
     selector: 'app-image-picker',
     standalone: true,
     imports: [CommonModule, ButtonModule],
     template: `
         <input #file type="file" accept="image/*" hidden (change)="onFile($event)" />
-        <button type="button" class="pick" [class.has]="!!value" (click)="file.click()">
+        <input #cam type="file" accept="image/*" capture="environment" hidden (change)="onFile($event)" />
+        <div class="pick" [class.has]="!!value">
             <img *ngIf="value" [src]="value" alt="" />
             <span *ngIf="!value" class="pick-empty">
-                <i class="pi" [ngClass]="busy ? 'pi-spin pi-spinner' : 'pi-camera'"></i>
+                <i class="pi" [ngClass]="busy ? 'pi-spin pi-spinner' : 'pi-image'"></i>
                 {{ label }}
             </span>
-        </button>
-        <p-button *ngIf="value" label="Reprendre" icon="pi pi-refresh" severity="secondary" [text]="true" styleClass="w-full" (onClick)="file.click()" />
+        </div>
+        <div class="pick-actions">
+            <button type="button" class="pa cam" (click)="openCamera(cam)"><i class="pi pi-camera"></i> {{ value ? 'Reprendre' : 'Prendre une photo' }}</button>
+            <button type="button" class="pa" (click)="file.click()"><i class="pi pi-images"></i> Galerie</button>
+        </div>
+
+        <div *ngIf="live" class="cam-overlay">
+            <div class="cam-box">
+                <video #video autoplay playsinline muted></video>
+                <p *ngIf="camError" class="cam-err">{{ camError }}</p>
+                <div class="cam-bar">
+                    <button type="button" class="pa" (click)="closeCamera()"><i class="pi pi-times"></i> Annuler</button>
+                    <button type="button" class="pa cam" [disabled]="!!camError" (click)="snap()"><i class="pi pi-camera"></i> Capturer</button>
+                </div>
+            </div>
+        </div>
     `,
     styles: [
         `
-            .pick { width: 100%; min-height: 200px; border: 2px dashed #94a3b8; border-radius: 12px; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; padding: 0; }
+            .pick { width: 100%; min-height: 200px; border: 2px dashed #94a3b8; border-radius: 12px; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; }
             .pick.has { border-style: solid; background: #fff; }
             .pick img { max-width: 100%; max-height: 280px; object-fit: contain; display: block; }
-            .pick-empty { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: #475569; font-size: 1.05rem; font-weight: 600; }
+            .pick-empty { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: #475569; font-size: 1.05rem; font-weight: 600; text-align: center; padding: 0 0.5rem; }
             .pick-empty .pi { font-size: 2.4rem; color: #c81e1e; }
+            .pick-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
+            .pa { min-height: 48px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; cursor: pointer; }
+            .pa.cam { background: #c81e1e; border-color: #c81e1e; color: #fff; }
+            .pa:disabled { opacity: 0.5; }
+            .cam-overlay { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+            .cam-box { width: min(900px, 100%); display: flex; flex-direction: column; gap: 0.75rem; }
+            .cam-box video { width: 100%; max-height: 75vh; background: #000; border-radius: 12px; object-fit: contain; }
+            .cam-err { color: #fecaca; text-align: center; margin: 0; }
+            .cam-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
         `
     ]
 })
-export class ImagePicker {
-    @Input() label = 'Prendre une photo';
+export class ImagePicker implements OnDestroy {
+    @Input() label = 'Ajouter une photo';
     @Input() value: string | null = null;
     @Output() valueChange = new EventEmitter<string | null>();
+    @ViewChild('video') set videoRef(v: ElementRef<HTMLVideoElement> | undefined) {
+        if (v && this.stream) v.nativeElement.srcObject = this.stream;
+        this.video = v?.nativeElement;
+    }
     busy = false;
+    live = false;
+    camError = '';
+    private stream?: MediaStream;
+    private video?: HTMLVideoElement;
+
+    /** Touch tablets: the native camera via `capture`. Desktop: a live getUserMedia preview. */
+    async openCamera(cam: HTMLInputElement): Promise<void> {
+        const touch = window.matchMedia?.('(pointer: coarse)').matches;
+        if (touch || !navigator.mediaDevices?.getUserMedia) return cam.click();
+        this.camError = '';
+        try {
+            this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+            this.live = true;
+            if (this.video) this.video.srcObject = this.stream;
+        } catch {
+            this.stopStream();
+            cam.click(); // no camera / permission refused → regular file dialog
+        }
+    }
+
+    snap(): void {
+        const v = this.video;
+        if (!v || !v.videoWidth) return;
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth;
+        canvas.height = v.videoHeight;
+        canvas.getContext('2d')!.drawImage(v, 0, 0);
+        canvas.toBlob(async (blob) => {
+            this.closeCamera();
+            if (blob) await this.useFile(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.92);
+    }
+
+    closeCamera(): void {
+        this.live = false;
+        this.stopStream();
+    }
 
     async onFile(e: Event): Promise<void> {
         const input = e.target as HTMLInputElement;
         const f = input.files?.[0];
         input.value = '';
-        if (!f) return;
+        if (f) await this.useFile(f);
+    }
+
+    private async useFile(f: File): Promise<void> {
         this.busy = true;
         try {
             this.value = await compressImage(f);
@@ -174,6 +242,15 @@ export class ImagePicker {
         } finally {
             this.busy = false;
         }
+    }
+
+    private stopStream(): void {
+        this.stream?.getTracks().forEach((t) => t.stop());
+        this.stream = undefined;
+    }
+
+    ngOnDestroy(): void {
+        this.stopStream();
     }
 }
 

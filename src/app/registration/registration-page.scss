@@ -51,6 +51,11 @@ input.cin { letter-spacing: 0.5em; font-size: 1.6rem; text-align: center; font-w
     }
     .tn { display: flex; align-items: center; padding: 0 0.8rem; color: #fff; font-size: 1.7rem; font-weight: 700; font-family: 'Noto Naskh Arabic', 'Arial', sans-serif; border-left: 2px solid #374151; border-right: 2px solid #374151; }
 }
+.plate-badge { display: inline-flex; align-items: stretch; direction: ltr; unicode-bidi: isolate; background: #111; color: #fff; border-radius: 6px; overflow: hidden; white-space: nowrap; line-height: 1.6;
+    b { padding: 0.1rem 0.6rem; font-family: ui-monospace, 'Consolas', monospace; font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: 0.06em; min-width: 2.6em; text-align: center; }
+    i { font-style: normal; padding: 0.1rem 0.55rem; font-weight: 700; font-family: 'Noto Naskh Arabic', 'Arial', sans-serif; border-left: 1px solid #64748b; border-right: 1px solid #64748b; }
+}
+.plate-other { display: inline-block; background: #e2e8f0; color: #1e293b; padding: 0.2rem 0.6rem; border-radius: 6px; font-weight: 700; white-space: nowrap; }
 .plate-chip { background: #111; color: #fff; padding: 0.25rem 0.7rem; border-radius: 6px; font-weight: 700; white-space: nowrap; }
 
 :host ::ng-deep .save-btn .p-button, :host ::ng-deep .p-button.save-btn { background: $red; border-color: $red; min-height: 58px; font-size: 1.15rem; }
